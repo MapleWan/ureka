@@ -1,21 +1,22 @@
-/* ===== Design Tokens — ureka · Notion-inspired Warm Minimalism ===== */
+/* ===== Design Tokens — ureka · Vercel Light + Linear Dark ===== */
 
 /* ─── Shared Tokens ─── */
 :root {
   /* Typography */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
-  --fs-xs: 0.75rem;      /* 12px — badges, micro */
-  --fs-sm: 0.8125rem;    /* 13px */
-  --fs-base: 0.875rem;   /* 14px — captions */
-  --fs-md: 0.9375rem;    /* 15px — nav/buttons */
-  --fs-lg: 1.0625rem;    /* 17px */
-  --fs-xl: 1.25rem;      /* 20px — body large */
-  --fs-2xl: 1.375rem;    /* 22px — card titles */
-  --fs-3xl: 1.625rem;    /* 26px — section titles */
-  --fs-4xl: 1.75rem;     /* 28px — note title */
-  --fs-5xl: 2.5rem;      /* 40px — page headings */
-  --lh-tight: 1.20;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.063rem;
+  --fs-xl: 1.125rem;
+  --fs-2xl: 1.375rem;
+  --fs-3xl: 1.625rem;
+  --fs-4xl: 1.75rem;
+  --fs-5xl: 2.5rem;
+  --lh-tight: 1.00;
+  --lh-compact: 1.20;
   --lh-normal: 1.33;
   --lh-relaxed: 1.50;
   --lh-loose: 1.60;
@@ -26,142 +27,178 @@
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
-  --radius-2xl: 16px;
   --radius-full: 9999px;
 
   /* Transitions */
   --transition-fast: 120ms ease;
   --transition-base: 180ms ease;
   --transition-slow: 280ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-spring: 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Layout */
   --sidebar-width: 260px;
   --header-height: 56px;
   --content-max: 1200px;
-
-  /* Semantic */
-  --success: #1aae39;
-  --success-soft: rgba(26, 174, 57, 0.12);
-  --warning: #dd5b00;
-  --warning-soft: rgba(221, 91, 0, 0.12);
-  --error: #dc2626;
-  --error-soft: rgba(220, 38, 38, 0.12);
-
-  /* Shadows */
-  --shadow-card: rgba(0,0,0,0.04) 0px 4px 18px, rgba(0,0,0,0.027) 0px 2.025px 7.847px, rgba(0,0,0,0.02) 0px 0.8px 2.925px, rgba(0,0,0,0.01) 0px 0.175px 1.04px;
-  --shadow-deep: rgba(0,0,0,0.01) 0px 1px 3px, rgba(0,0,0,0.02) 0px 3px 7px, rgba(0,0,0,0.02) 0px 7px 15px, rgba(0,0,0,0.04) 0px 14px 28px, rgba(0,0,0,0.05) 0px 23px 52px;
-  --shadow-sm: rgba(0,0,0,0.02) 0px 2px 8px;
 }
 
 /* ═══════════════════════════════════════════
-   LIGHT THEME — Warm Paper Minimalism
+   LIGHT THEME — Vercel: Black & White Precision
    ═══════════════════════════════════════════ */
 [data-theme="light"] {
-  --bg-root: #f6f5f4;
-  --bg-primary: #f6f5f4;
-  --bg-secondary: #edecea;
+  --brand-name: "Vercel";
+
+  --bg-root: #ffffff;
+  --bg-primary: #ffffff;
+  --bg-secondary: #fafafa;
   --bg-surface: #ffffff;
   --bg-hover: rgba(0,0,0,0.04);
-  --bg-active: rgba(229,160,36,0.08);
+  --bg-active: rgba(10,114,239,0.08);
 
-  --border-default: rgba(0,0,0,0.1);
-  --border-subtle: rgba(0,0,0,0.08);
-  --border-accent: rgba(229,160,36,0.25);
+  --border-default: rgba(0,0,0,0.08);
+  --border-subtle: rgba(0,0,0,0.06);
+  --border-accent: rgba(10,114,239,0.3);
 
-  --text-primary: rgba(0,0,0,0.95);
-  --text-secondary: #615d59;
-  --text-muted: #a39e98;
+  --text-primary: #171717;
+  --text-secondary: #4d4d4d;
+  --text-muted: #808080;
   --text-inverse: #ffffff;
 
-  --accent: #e5a024;
-  --accent-hover: #d4941a;
-  --accent-active: #c4881b;
-  --accent-soft: rgba(229,160,36,0.1);
-  --accent-glow: 0 0 24px rgba(229,160,36,0.12);
+  --accent: #0a72ef;
+  --accent-hover: #085cc4;
+  --accent-active: #0649a0;
+  --accent-soft: rgba(10,114,239,0.08);
+  --accent-glow: 0 0 24px rgba(10,114,239,0.12);
 
-  --cta: #e5a024;
-  --cta-hover: #d4941a;
-
-  --tag-amber-bg: #fef8ee;
-  --tag-amber-text: #c4881b;
-  --tag-ai-bg: #f8f0ff;
+  --tag-bg: #ebf5ff;
+  --tag-text: #0068d6;
+  --tag-ai-bg: #f3e8ff;
   --tag-ai-text: #7c3aed;
-  --tag-teal-bg: rgba(42,157,153,0.1);
-  --tag-teal-text: #248883;
-  --tag-orange-bg: rgba(221,91,0,0.1);
-  --tag-orange-text: #cc5200;
-  --tag-slate-bg: rgba(74,111,165,0.1);
-  --tag-slate-text: #3d5f8e;
 
-  --shadow-sm: rgba(0,0,0,0.02) 0px 1px 3px;
-  --shadow-md: rgba(0,0,0,0.04) 0px 4px 18px, rgba(0,0,0,0.027) 0px 2.025px 7.847px, rgba(0,0,0,0.02) 0px 0.8px 2.925px, rgba(0,0,0,0.01) 0px 0.175px 1.04px;
-  --shadow-lg: rgba(0,0,0,0.01) 0px 1px 3px, rgba(0,0,0,0.02) 0px 3px 7px, rgba(0,0,0,0.02) 0px 7px 15px, rgba(0,0,0,0.04) 0px 14px 28px, rgba(0,0,0,0.05) 0px 23px 52px;
-  --shadow-glow: 0 0 40px rgba(229,160,36,0.08);
+  --shadow-sm: rgba(0,0,0,0.04) 0px 1px 2px;
+  --shadow-md: rgba(0,0,0,0.08) 0px 0px 0px 1px, rgba(0,0,0,0.04) 0px 2px 2px, #fafafa 0px 0px 0px 1px;
+  --shadow-lg: rgba(0,0,0,0.08) 0px 0px 0px 1px, rgba(0,0,0,0.04) 0px 2px 2px, rgba(0,0,0,0.04) 0px 8px 8px -8px, #fafafa 0px 0px 0px 1px;
+  --shadow-ring: rgba(0,0,0,0.08) 0px 0px 0px 1px;
 
-  --overlay-bg: rgba(0,0,0,0.25);
-  --skeleton-from: #f3f0ec;
-  --skeleton-to: #e8e5df;
+  --overlay-bg: rgba(0,0,0,0.2);
+  --skeleton-from: #f5f5f5;
+  --skeleton-to: #ebebeb;
   --btn-primary-text: #ffffff;
+  --focus-ring: 0px 0px 0px 3px rgba(10,114,239,0.3);
+
+  --success: #16a34a;
+  --success-soft: rgba(22,163,74,0.1);
+  --warning: #dd5b00;
+  --warning-soft: rgba(221,91,0,0.1);
+  --error: #dc2626;
+  --error-soft: rgba(220,38,38,0.1);
+
+  /* Header */
+  --header-bg: #ffffff;
+  --header-border: rgba(0,0,0,0.06);
+
+  /* Sidebar */
+  --sidebar-bg: #ffffff;
+  --sidebar-border: rgba(0,0,0,0.06);
+
+  /* Card */
+  --card-bg: #ffffff;
+  --card-border: transparent;
+  --card-shadow: var(--shadow-md);
+
+  /* Input */
+  --input-bg: #ffffff;
+  --input-border: rgba(0,0,0,0.08);
+  --input-focus-border: #0a72ef;
+  --input-focus-ring: 0px 0px 0px 3px rgba(10,114,239,0.3);
+
+  /* Chat bubble — user */
+  --chat-user-bg: #fafafa;
+  --chat-user-border: rgba(0,0,0,0.06);
+  --chat-ai-bg: #ffffff;
+  --chat-ai-border: rgba(0,0,0,0.08);
+
+  /* Discovery */
+  --discovery-accent: #0a72ef;
 }
 
 /* ═══════════════════════════════════════════
-   DARK THEME — Warm Dark · Amber Glow
+   DARK THEME — Linear: Near-black Canvas · Indigo Glow
    ═══════════════════════════════════════════ */
 [data-theme="dark"] {
-  --bg-root: #191918;
-  --bg-primary: #191918;
-  --bg-secondary: #21211f;
-  --bg-surface: #252524;
+  --brand-name: "Linear";
+
+  --bg-root: #08090a;
+  --bg-primary: #08090a;
+  --bg-secondary: #0f1011;
+  --bg-surface: #191a1b;
   --bg-hover: rgba(255,255,255,0.04);
-  --bg-active: rgba(240,184,59,0.12);
+  --bg-active: rgba(94,106,210,0.12);
 
   --border-default: rgba(255,255,255,0.08);
-  --border-subtle: rgba(255,255,255,0.06);
-  --border-accent: rgba(240,184,59,0.25);
+  --border-subtle: rgba(255,255,255,0.05);
+  --border-accent: rgba(94,106,210,0.3);
 
-  --text-primary: rgba(255,255,255,0.92);
-  --text-secondary: #9d9890;
-  --text-muted: #6b6760;
-  --text-inverse: #191918;
+  --text-primary: #f7f8f8;
+  --text-secondary: #d0d6e0;
+  --text-muted: #8a8f98;
+  --text-subdued: #62666d;
+  --text-inverse: #08090a;
 
-  --accent: #f0b83b;
-  --accent-hover: #f5c85a;
-  --accent-active: #e5a830;
-  --accent-soft: rgba(240,184,59,0.12);
-  --accent-glow: 0 0 24px rgba(240,184,59,0.15);
+  --accent: #5e6ad2;
+  --accent-hover: #7170ff;
+  --accent-active: #4f5ab8;
+  --accent-soft: rgba(94,106,210,0.12);
+  --accent-glow: 0 0 24px rgba(94,106,210,0.15);
 
-  --cta: #f0b83b;
-  --cta-hover: #f5c85a;
-
-  --tag-amber-bg: rgba(240,184,59,0.12);
-  --tag-amber-text: #f0b83b;
+  --tag-bg: rgba(255,255,255,0.05);
+  --tag-text: #d0d6e0;
   --tag-ai-bg: rgba(124,58,237,0.15);
   --tag-ai-text: #a78bfa;
-  --tag-teal-bg: rgba(42,157,153,0.15);
-  --tag-teal-text: #5eeadb;
-  --tag-orange-bg: rgba(251,146,60,0.15);
-  --tag-orange-text: #fb923c;
-  --tag-slate-bg: rgba(129,161,193,0.15);
-  --tag-slate-text: #81a1c1;
 
-  --shadow-sm: rgba(0,0,0,0.2) 0px 1px 3px;
-  --shadow-md: rgba(0,0,0,0.3) 0px 4px 18px, rgba(0,0,0,0.25) 0px 2px 8px;
-  --shadow-lg: rgba(0,0,0,0.4) 0px 8px 40px;
-  --shadow-glow: 0 0 40px rgba(240,184,59,0.06);
+  --shadow-sm: rgba(0,0,0,0.2) 0px 1px 2px;
+  --shadow-md: rgba(0,0,0,0.2) 0px 0px 0px 1px, rgba(0,0,0,0.1) 0px 2px 4px;
+  --shadow-lg: rgba(0,0,0,0.4) 0px 8px 32px;
+  --shadow-ring: rgba(0,0,0,0.2) 0px 0px 0px 1px;
 
-  --overlay-bg: rgba(0,0,0,0.5);
-  --skeleton-from: #252524;
-  --skeleton-to: #30302e;
-  --btn-primary-text: #191918;
+  --overlay-bg: rgba(0,0,0,0.6);
+  --skeleton-from: #191a1b;
+  --skeleton-to: #232425;
+  --btn-primary-text: #ffffff;
+  --focus-ring: 0px 0px 0px 3px rgba(94,106,210,0.3);
 
-  /* Semantic dark adjustments */
-  --success: #4ade80;
-  --success-soft: rgba(74,222,128,0.12);
+  --success: #10b981;
+  --success-soft: rgba(16,185,129,0.12);
   --warning: #fb923c;
   --warning-soft: rgba(251,146,60,0.12);
   --error: #f87171;
   --error-soft: rgba(248,113,113,0.12);
+
+  /* Header */
+  --header-bg: #0f1011;
+  --header-border: rgba(255,255,255,0.05);
+
+  /* Sidebar */
+  --sidebar-bg: #0f1011;
+  --sidebar-border: rgba(255,255,255,0.05);
+
+  /* Card */
+  --card-bg: #191a1b;
+  --card-border: 1px solid rgba(255,255,255,0.08);
+  --card-shadow: var(--shadow-sm);
+
+  /* Input */
+  --input-bg: rgba(255,255,255,0.02);
+  --input-border: rgba(255,255,255,0.08);
+  --input-focus-border: #5e6ad2;
+  --input-focus-ring: 0px 0px 0px 3px rgba(94,106,210,0.25);
+
+  /* Chat bubble */
+  --chat-user-bg: #191a1b;
+  --chat-user-border: rgba(255,255,255,0.08);
+  --chat-ai-bg: #191a1b;
+  --chat-ai-border: rgba(255,255,255,0.05);
+
+  /* Discovery */
+  --discovery-accent: #5e6ad2;
 }
 
 /* ─── Scrollbar ─── */
@@ -196,7 +233,7 @@ body {
 }
 
 a { color: var(--accent); text-decoration: none; }
-a:hover { color: var(--accent-hover); }
+a:hover { text-decoration: underline; }
 
 button {
   font-family: inherit;
@@ -214,9 +251,3 @@ input, textarea, select {
 }
 
 svg { vertical-align: middle; }
-
-/* Focus ring */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}

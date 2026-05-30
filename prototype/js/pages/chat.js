@@ -30,8 +30,8 @@ function renderChatPage(sessionId) {
           ${currentMessages.map(m => `
             <div style="display:flex;gap:12px;padding:12px 0;${m.role === 'user' ? 'flex-direction:row-reverse;' : ''}">
               <div class="chat-avatar ${m.role}">${m.role === 'user' ? 'U' : 'AI'}</div>
-              <div style="max-width:70%;${m.role === 'user' ? 'background:var(--bg-primary);border-radius:var(--radius-md);' : 'background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md);'}padding:12px 16px;">
-                <div class="chat-role ${m.role}">${m.role === 'user' ? '你' : 'ureka Assistant'}</div>
+              <div style="max-width:70%;${m.role === 'user' ? 'background:var(--chat-user-bg);border:1px solid var(--chat-user-border);' : 'background:var(--chat-ai-bg);border:1px solid var(--chat-ai-border);'}border-radius:var(--radius-md);padding:12px 16px;">
+                <div style="font-size:var(--fs-xs);font-weight:600;margin-bottom:4px;${m.role === 'user' ? 'color:var(--accent);' : 'color:var(--tag-ai-text);'}">${m.role === 'user' ? '你' : 'ureka Assistant'}</div>
                 <div class="chat-text">${formatChatContent(m.content)}</div>
               </div>
             </div>

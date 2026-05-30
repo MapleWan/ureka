@@ -11,8 +11,8 @@
   width: var(--sidebar-width);
   min-width: var(--sidebar-width);
   height: 100vh;
-  background: var(--bg-primary);
-  border-right: 1px solid var(--border-subtle);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
   z-index: 10;
@@ -24,15 +24,14 @@
   align-items: center;
   gap: 10px;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--sidebar-border);
 }
 
 .sidebar-brand svg { width: 26px; height: 26px; color: var(--accent); }
 .sidebar-brand span {
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
 }
 
 .sidebar-search {
@@ -43,19 +42,19 @@
 .sidebar-search input {
   width: 100%;
   padding: 8px 12px 8px 36px;
-  background: var(--bg-secondary);
+  background: var(--bg-hover);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 400;
   outline: none;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: all var(--transition-fast);
 }
 .sidebar-search input::placeholder { color: var(--text-muted); }
 .sidebar-search input:focus {
   border-color: var(--accent);
-  background: var(--bg-surface);
+  box-shadow: var(--focus-ring);
 }
 
 .sidebar-search svg {
@@ -78,9 +77,7 @@
   gap: 2px;
 }
 
-.nav-section {
-  margin-bottom: 8px;
-}
+.nav-section { margin-bottom: 8px; }
 
 .nav-section-label {
   padding: 8px 12px 4px;
@@ -112,7 +109,7 @@
 }
 
 .nav-item.active {
-  background: var(--accent-soft);
+  background: var(--bg-active);
   color: var(--accent);
   font-weight: 600;
 }
@@ -133,8 +130,8 @@
 
 .nav-badge {
   margin-left: auto;
-  background: var(--tag-amber-bg);
-  color: var(--tag-amber-text);
+  background: var(--tag-bg);
+  color: var(--tag-text);
   font-size: 11px;
   font-weight: 600;
   padding: 1px 7px;
@@ -144,7 +141,7 @@
 /* Quick Actions */
 .sidebar-footer {
   padding: 12px 16px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--sidebar-border);
   display: flex;
   gap: 8px;
 }
@@ -160,17 +157,17 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg-secondary);
+  background: var(--bg-hover);
   transition: all var(--transition-fast);
 }
-.quick-action-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.quick-action-btn:hover { background: var(--bg-active); color: var(--text-primary); }
 .quick-action-btn svg { width: 16px; height: 16px; }
 
 .quick-action-btn.primary {
   background: var(--accent);
   color: var(--btn-primary-text);
 }
-.quick-action-btn.primary:hover { background: var(--accent-hover); }
+.quick-action-btn.primary:hover { filter: brightness(1.1); }
 
 /* Main Content Area */
 .main-area {
@@ -190,8 +187,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  border-bottom: 1px solid var(--header-border);
+  background: var(--header-bg);
   z-index: 5;
 }
 
@@ -205,7 +202,6 @@
   font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--text-primary);
 }
 
 .header-breadcrumb {
@@ -215,7 +211,6 @@
   font-size: var(--fs-base);
   color: var(--text-muted);
 }
-
 .header-breadcrumb span { color: var(--text-primary); }
 
 .header-right {
@@ -239,13 +234,12 @@
 
 .header-kbd {
   padding: 2px 8px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-default);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);
   font-size: 11px;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  margin-right: 8px;
 }
 
 /* Content */
@@ -256,16 +250,11 @@
   padding: 24px;
 }
 
-.page { display: none; }
-.page.active { display: block; }
-
-/* Mobile sidebar toggle */
+/* Mobile */
 .sidebar-toggle {
   display: none;
-  width: 36px;
-  height: 36px;
-  align-items: center;
-  justify-content: center;
+  width: 36px; height: 36px;
+  align-items: center; justify-content: center;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
 }
@@ -275,9 +264,7 @@
 @media (max-width: 768px) {
   .sidebar-toggle { display: flex; }
   .sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
+    position: fixed; left: 0; top: 0;
     transform: translateX(-100%);
   }
   .sidebar.open { transform: translateX(0); }
