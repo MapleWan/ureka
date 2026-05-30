@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { onMounted } from "vue";
+import AppLayout from "@/components/layout/AppLayout.vue";
+
+// Initialize theme from localStorage or system preference
+onMounted(() => {
+  const saved = localStorage.getItem("theme");
+  if (saved && (saved === "light" || saved === "dark")) {
+    document.documentElement.setAttribute("data-theme", saved);
+  } else if (!saved) {
+    // Check system preference
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
+  }
+});
+</script>
+
+<template>
+  <AppLayout />
+</template>
