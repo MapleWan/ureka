@@ -1,0 +1,179 @@
+"""Notes CRUD endpoints."""
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user, get_db
+from app.models.user import User
+from app.schemas.note import (
+    NoteCreate,
+    NoteListItem,
+    NoteListResponse,
+    NoteResponse,
+    NoteUpdate,
+)
+from app.services import note_service
+
+router = APIRouter(prefix="/notes", tags=["notes"])
+
+
+async def _get_user_note(
+    db: AsyncSession, note_id: uuid.UUID, user_id: uuid.UUID
+) -> note_service.Note:
+    """Fetch a note with ownership check, or raise 404."""
+    note = await note_service.get_note(db, note_id, user_id)
+    if not note:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": 40401, "message": "Note not found", "data": None},
+        )
+    return note
+
+
+# ── CRUD ──────────────────────────────────────────────────────────
+
+
+@router.post("", status_code=201)
+async def create_note(
+    body: NoteCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a new note."""
+    note = await note_service.create_note(
+        db, current_user.id, title=body.title, content=body.content
+    )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteResponse.model_validate(note).model_dump(mode="json"),
+    }
+
+
+@router.get("")
+async def list_notes(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    sort: str = Query(
+        "-updated_at",
+        pattern=r"^-?(updated_at|created_at|title)$",
+    ),
+    pinned: str | None = Query(None, pattern=r"^(pinned|unpinned)$"),
+    archived: bool = Query(False),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List notes with pagination, sorting, and filtering."""
+    filter_pinned = None
+    if pinned == "pinned":
+        filter_pinned = True
+    elif pinned == "unpinned":
+        filter_pinned = False
+
+    notes, total = await note_service.list_notes(
+        db,
+        current_user.id,
+        page=page,
+        page_size=page_size,
+        sort=sort,
+        filter_pinned=filter_pinned,
+        filter_archived=archived,
+    )
+
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteListResponse(
+            items=[
+                NoteListItem.model_validate(n).model_dump(mode="json")
+                for n in notes
+            ],
+            total=total,
+            page=page,
+            page_size=page_size,
+        ).model_dump(),
+    }
+
+
+@router.get("/{note_id}")
+async def get_note(
+    note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get a single note by ID (includes full content)."""
+    note = await _get_user_note(db, note_id, current_user.id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteResponse.model_validate(note).model_dump(mode="json"),
+    }
+
+
+@router.put("/{note_id}")
+async def update_note(
+    note_id: uuid.UUID,
+    body: NoteUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update a note (partial update)."""
+    await _get_user_note(db, note_id, current_user.id)  # existence check
+    update_data = body.model_dump(exclude_unset=True)
+    note = await note_service.update_note(
+        db, note_id, current_user.id, **update_data
+    )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteResponse.model_validate(note).model_dump(mode="json"),
+    }
+
+
+@router.delete("/{note_id}")
+async def delete_note(
+    note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Soft-delete a note."""
+    await _get_user_note(db, note_id, current_user.id)  # existence check
+    await note_service.delete_note(db, note_id, current_user.id)
+    return {"code": 0, "message": "ok", "data": None}
+
+
+# ── Toggle actions ────────────────────────────────────────────────
+
+
+@router.post("/{note_id}/pin")
+async def toggle_pin(
+    note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Toggle pin status of a note."""
+    await _get_user_note(db, note_id, current_user.id)
+    note = await note_service.toggle_pin(db, note_id, current_user.id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteResponse.model_validate(note).model_dump(mode="json"),
+    }
+
+
+@router.post("/{note_id}/archive")
+async def toggle_archive(
+    note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Toggle archive status of a note."""
+    await _get_user_note(db, note_id, current_user.id)
+    note = await note_service.toggle_archive(db, note_id, current_user.id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": NoteResponse.model_validate(note).model_dump(mode="json"),
+    }
