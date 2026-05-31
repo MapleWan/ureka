@@ -25,17 +25,22 @@ export const useEditorStore = defineStore("editor", () => {
   const isDirty = ref(false);
   const isSaving = ref(false);
   const lastSavedContent = ref("");
+  const selectedTags = ref<Array<{ id: string; name: string; color: string }>>([]);
+  const selectedCategoryId = ref<string | null>(null);
 
   let autoSaveTimer: ReturnType<typeof setInterval> | null = null;
 
   // Watch for content changes to mark dirty
-  watch([title, content], () => {
+  watch([title, content, selectedTags, selectedCategoryId], () => {
     if (noteId.value) {
       isDirty.value =
-        content.value !== lastSavedContent.value;
+        content.value !== lastSavedContent.value ||
+        selectedTags.value.length > 0 ||
+        selectedCategoryId.value !== null;
     } else {
       isDirty.value =
-        title.value !== "" || content.value !== "";
+        title.value !== "" || content.value !== "" ||
+        selectedTags.value.length > 0 || selectedCategoryId.value !== null;
     }
   });
 
@@ -48,6 +53,12 @@ export const useEditorStore = defineStore("editor", () => {
     updatedAt.value = formatRelativeDate(data.updated_at);
     lastSavedContent.value = data.content;
     isDirty.value = false;
+    selectedTags.value = (data.tags || []).map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      color: t.color,
+    }));
+    selectedCategoryId.value = (data as any).category?.id || null;
   }
 
   function resetForNew() {
@@ -58,6 +69,8 @@ export const useEditorStore = defineStore("editor", () => {
     updatedAt.value = "";
     lastSavedContent.value = "";
     isDirty.value = false;
+    selectedTags.value = [];
+    selectedCategoryId.value = null;
     // Restore draft from localStorage
     const draft = localStorage.getItem(DRAFT_KEY);
     if (draft) {
@@ -74,17 +87,17 @@ export const useEditorStore = defineStore("editor", () => {
   async function save(): Promise<string> {
     isSaving.value = true;
     try {
+      const payload: any = {
+        title: title.value,
+        content: content.value,
+        tag_ids: selectedTags.value.map((t) => t.id),
+        category_id: selectedCategoryId.value,
+      };
       let data: Note;
       if (noteId.value) {
-        data = await api.put<Note>(`/notes/${noteId.value}`, {
-          title: title.value,
-          content: content.value,
-        });
+        data = await api.put<Note>(`/notes/${noteId.value}`, payload);
       } else {
-        data = await api.post<Note>("/notes", {
-          title: title.value || "Untitled",
-          content: content.value,
-        });
+        data = await api.post<Note>("/notes", payload);
         noteId.value = data.id;
       }
       lastSavedContent.value = content.value;
@@ -94,6 +107,20 @@ export const useEditorStore = defineStore("editor", () => {
     } finally {
       isSaving.value = false;
     }
+  }
+
+  function addTag(tag: { id: string; name: string; color: string }) {
+    if (!selectedTags.value.find((t) => t.id === tag.id)) {
+      selectedTags.value.push(tag);
+    }
+  }
+
+  function removeTag(tagId: string) {
+    selectedTags.value = selectedTags.value.filter((t) => t.id !== tagId);
+  }
+
+  function setCategory(categoryId: string | null) {
+    selectedCategoryId.value = categoryId;
   }
 
   function saveDraftToLocalStorage() {
@@ -134,6 +161,8 @@ export const useEditorStore = defineStore("editor", () => {
     updatedAt,
     isDirty,
     isSaving,
+    selectedTags,
+    selectedCategoryId,
     loadNote,
     resetForNew,
     save,
@@ -141,5 +170,8 @@ export const useEditorStore = defineStore("editor", () => {
     saveDraftToLocalStorage,
     startAutoSave,
     stopAutoSave,
+    addTag,
+    removeTag,
+    setCategory,
   };
 });

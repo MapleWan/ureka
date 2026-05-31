@@ -11,6 +11,8 @@ export const useNotesStore = defineStore("notes", () => {
   const sort = ref("-updated_at");
   const pinned = ref<"all" | "pinned" | "unpinned">("all");
   const archived = ref(false);
+  const tagId = ref<string | null>(null);
+  const categoryId = ref<string | null>(null);
   const loading = ref(false);
 
   async function fetchNotes() {
@@ -24,6 +26,12 @@ export const useNotesStore = defineStore("notes", () => {
       };
       if (pinned.value !== "all") {
         params.pinned = pinned.value;
+      }
+      if (tagId.value) {
+        params.tag_id = tagId.value;
+      }
+      if (categoryId.value) {
+        params.category_id = categoryId.value;
       }
       const data = await api.get<NoteListResponse>("/notes", params);
       notes.value = data.items;
@@ -47,6 +55,30 @@ export const useNotesStore = defineStore("notes", () => {
 
   function setPinnedFilter(p: "all" | "pinned" | "unpinned") {
     pinned.value = p;
+    page.value = 1;
+    fetchNotes();
+  }
+
+  function setTagFilter(tid: string | null) {
+    tagId.value = tid;
+    page.value = 1;
+    fetchNotes();
+  }
+
+  function clearTagFilter() {
+    tagId.value = null;
+    page.value = 1;
+    fetchNotes();
+  }
+
+  function setCategoryFilter(cid: string | null) {
+    categoryId.value = cid;
+    page.value = 1;
+    fetchNotes();
+  }
+
+  function clearCategoryFilter() {
+    categoryId.value = null;
     page.value = 1;
     fetchNotes();
   }
@@ -76,11 +108,17 @@ export const useNotesStore = defineStore("notes", () => {
     sort,
     pinned,
     archived,
+    tagId,
+    categoryId,
     loading,
     fetchNotes,
     setPage,
     setSort,
     setPinnedFilter,
+    setTagFilter,
+    clearTagFilter,
+    setCategoryFilter,
+    clearCategoryFilter,
     deleteNote,
     togglePin,
     toggleArchive,
