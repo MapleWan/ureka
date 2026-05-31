@@ -5,7 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
@@ -38,12 +38,34 @@ class Note(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
     )
+
+    # Relationships
+    note_tags: Mapped[list["NoteTag"]] = relationship(
+        "NoteTag", back_populates="note", cascade="all, delete-orphan"
+    )
+    category: Mapped["Category | None"] = relationship(
+        "Category"
+    )
+
+    @property
+    def tags(self) -> list["Tag"]:
+        """Bridge: extract Tag objects from NoteTag junction objects.
+
+        Used by Pydantic serialization so the schema field name 'tags'
+        maps correctly.
+        """
+        return [nt.tag for nt in self.note_tags if nt.tag]
 
     def __repr__(self) -> str:
         return f"<Note(id={self.id}, title={self.title!r})>"

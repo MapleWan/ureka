@@ -10,6 +10,8 @@ class NoteCreate(BaseModel):
 
     title: str = Field(default="Untitled", max_length=500)
     content: str = Field(default="", max_length=100000)
+    tag_ids: list[str] | None = Field(default=None)
+    category_id: str | None = Field(default=None)
 
 
 class NoteUpdate(BaseModel):
@@ -17,6 +19,8 @@ class NoteUpdate(BaseModel):
 
     title: str | None = Field(default=None, max_length=500)
     content: str | None = Field(default=None, max_length=100000)
+    tag_ids: list[str] | None = Field(default=None)
+    category_id: str | None = Field(default=None)
 
 
 class NoteListItem(BaseModel):
@@ -28,6 +32,8 @@ class NoteListItem(BaseModel):
     word_count: int
     is_pinned: bool
     is_archived: bool
+    tags: list["TagResponse"] = []
+    category: "CategoryResponse | None" = None
     created_at: datetime
     updated_at: datetime
 
@@ -49,6 +55,8 @@ class NoteResponse(BaseModel):
     word_count: int
     is_pinned: bool
     is_archived: bool
+    tags: list["TagResponse"] = []
+    category: "CategoryResponse | None" = None
     created_at: datetime
     updated_at: datetime
 
@@ -67,3 +75,10 @@ class NoteListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+# Late imports to resolve forward references
+from app.schemas.tag import TagResponse  # noqa: E402
+from app.schemas.category import CategoryResponse  # noqa: E402
+NoteListItem.model_rebuild()
+NoteResponse.model_rebuild()

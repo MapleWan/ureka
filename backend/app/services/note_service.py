@@ -7,9 +7,14 @@ from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.note import Note
+from app.models.note_tag import NoteTag
+from app.models.tag import Tag
+from app.models.category import Category
 from app.services.file_storage import write_note_file, delete_note_file
+from app.services import tag_service
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +71,8 @@ async def create_note(
     user_id: uuid.UUID,
     title: str = "Untitled",
     content: str = "",
+    tag_ids: list[uuid.UUID] | None = None,
+    category_id: uuid.UUID | None = None,
 ) -> Note:
     """Create a new note."""
     note = Note(
@@ -74,9 +81,16 @@ async def create_note(
         content=content,
         excerpt=extract_excerpt(content),
         word_count=count_words(content),
+        category_id=category_id,
     )
     db.add(note)
     await db.commit()
+
+    # Set tags if provided
+    if tag_ids:
+        await tag_service.add_note_tags(db, note.id, tag_ids, user_id)
+        await db.commit()
+
     await db.refresh(note)
 
     # Write markdown file (non-blocking for DB)
@@ -95,10 +109,15 @@ async def get_note(
 ) -> Note | None:
     """Get a single note by ID, with ownership check.
 
-    Excludes soft-deleted notes.
+    Excludes soft-deleted notes. Eager-loads tags and category.
     """
     result = await db.execute(
-        select(Note).where(
+        select(Note)
+        .options(
+            selectinload(Note.note_tags).selectinload(NoteTag.tag),
+            selectinload(Note.category),
+        )
+        .where(
             Note.id == note_id,
             Note.user_id == user_id,
             Note.deleted_at.is_(None),
@@ -116,10 +135,15 @@ async def update_note(
     """Update a note with partial fields.
 
     Automatically recalculates excerpt and word_count when content changes.
+    Handles tag_ids (replace mode) and category_id.
     """
     note = await get_note(db, note_id, user_id)
     if not note:
         return None
+
+    # Extract tag_ids and category_id before applying to Note model
+    tag_ids = updates.pop("tag_ids", None)
+    category_id = updates.pop("category_id", None)
 
     for field, value in updates.items():
         if value is not None and hasattr(note, field):
@@ -130,7 +154,17 @@ async def update_note(
         note.excerpt = extract_excerpt(note.content)
         note.word_count = count_words(note.content)
 
+    # Handle category_id
+    if category_id is not None:
+        note.category_id = category_id  # type: ignore[attr-defined]
+
     await db.commit()
+
+    # Handle tag_ids (replace mode)
+    if tag_ids is not None:
+        await tag_service.set_note_tags(db, note_id, tag_ids, user_id)
+        await db.commit()
+
     await db.refresh(note)
 
     # Sync markdown file
@@ -173,10 +207,12 @@ async def list_notes(
     sort: str = "-updated_at",
     filter_pinned: bool | None = None,
     filter_archived: bool = False,
+    filter_tag_id: uuid.UUID | None = None,
+    filter_category_id: uuid.UUID | None = None,
 ) -> tuple[list[Note], int]:
     """List notes with pagination, sorting, and filtering.
 
-    Returns (notes, total_count).
+    Returns (notes, total_count). Eager-loads tags and category.
     """
     # Base filters
     where_clauses = [
@@ -186,9 +222,32 @@ async def list_notes(
     ]
     if filter_pinned is not None:
         where_clauses.append(Note.is_pinned == filter_pinned)
+    if filter_category_id:
+        where_clauses.append(Note.category_id == filter_category_id)
+
+    # Tag filter: join note_tags if tag_id provided
+    base_query = select(Note)
+    if filter_tag_id:
+        base_query = (
+            base_query
+            .join(NoteTag, NoteTag.note_id == Note.id)
+            .where(NoteTag.tag_id == filter_tag_id)
+        )
+
+    base_query = base_query.where(*where_clauses)
 
     # Count query
-    count_query = select(func.count()).select_from(Note).where(*where_clauses)
+    count_query = (
+        select(func.count())
+        .select_from(Note)
+    )
+    if filter_tag_id:
+        count_query = (
+            count_query
+            .join(NoteTag, NoteTag.note_id == Note.id)
+            .where(NoteTag.tag_id == filter_tag_id)
+        )
+    count_query = count_query.where(*where_clauses)
     total_result = await db.execute(count_query)
     total = total_result.scalar() or 0
 
@@ -201,7 +260,10 @@ async def list_notes(
         order = order_col.asc()
 
     # Pinned items always on top when sorting by time
-    query = select(Note).where(*where_clauses)
+    query = base_query.options(
+        selectinload(Note.note_tags).selectinload(NoteTag.tag),
+        selectinload(Note.category),
+    )
 
     if sort in ("-updated_at", "-created_at"):
         query = query.order_by(Note.is_pinned.desc(), order)
