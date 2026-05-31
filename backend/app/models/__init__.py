@@ -2,5 +2,6 @@ from app.models.base import Base
 from app.models.user import User
 from app.models.api_key import ApiKey
 from app.models.user_preference import UserPreference
+from app.models.note import Note
 
-__all__ = ["Base", "User", "ApiKey", "UserPreference"]
+__all__ = ["Base", "User", "ApiKey", "UserPreference", "Note"]
