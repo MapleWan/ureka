@@ -43,6 +43,8 @@ def api_request(method: str, path: str, json_data: dict | None = None) -> dict:
         resp = requests.get(url, headers=headers)
     elif method == "POST":
         resp = requests.post(url, headers=headers, json=json_data)
+    elif method == "PUT":
+        resp = requests.put(url, headers=headers, json=json_data)
     elif method == "DELETE":
         resp = requests.delete(url, headers=headers)
     else:

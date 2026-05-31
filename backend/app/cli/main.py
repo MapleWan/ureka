@@ -3,6 +3,7 @@
 import click
 
 from app.cli.commands.setup import setup
+from app.cli.commands.notes import notes
 
 
 @click.group()
@@ -12,6 +13,7 @@ def cli():
 
 
 cli.add_command(setup)
+cli.add_command(notes)
 
 
 if __name__ == "__main__":
