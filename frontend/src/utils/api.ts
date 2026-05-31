@@ -6,9 +6,22 @@ import type { ApiResponse } from "@/types";
 
 const BASE_URL = "/api/v1";
 
+let getAccessToken: (() => string | null) | null = null;
+let onRefreshToken: (() => Promise<string | null>) | null = null;
+let isRefreshing = false;
+let refreshPromise: Promise<string | null> | null = null;
+
+/** Register auth hooks called from stores/auth.ts */
+export function registerAuthHooks(
+  getToken: () => string | null,
+  refresh: () => Promise<string | null>
+) {
+  getAccessToken = getToken;
+  onRefreshToken = refresh;
+}
+
 class ApiError extends Error {
   code: number;
-
   constructor(code: number, message: string) {
     super(message);
     this.code = code;
@@ -18,7 +31,8 @@ class ApiError extends Error {
 
 async function request<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  retry = true
 ): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
 
@@ -27,19 +41,25 @@ async function request<T>(
     ...options.headers,
   };
 
-  // Attach auth token if available (Phase 2+)
-  const token = localStorage.getItem("access_token");
+  const token = getAccessToken?.();
   if (token) {
     (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response = await fetch(url, { ...options, headers, credentials: "include" });
 
-  // Handle 401 — token refresh (Phase 2+)
-  // TODO: Implement automatic token refresh in Phase 2
+  // Auto-refresh on 401
+  if (response.status === 401 && retry && onRefreshToken) {
+    const newToken = await refreshWithLock();
+    if (newToken) {
+      (headers as Record<string, string>)["Authorization"] = `Bearer ${newToken}`;
+      response = await fetch(url, { ...options, headers, credentials: "include" });
+    } else {
+      // Refresh failed — redirect to login
+      window.location.href = "/auth/login";
+      throw new ApiError(401, "Session expired");
+    }
+  }
 
   const data: ApiResponse<T> = await response.json();
 
@@ -50,28 +70,33 @@ async function request<T>(
   return data.data as T;
 }
 
-// ── HTTP method helpers ────────────────────────────────────────────────────
+async function refreshWithLock(): Promise<string | null> {
+  if (isRefreshing && refreshPromise) return refreshPromise;
+  isRefreshing = true;
+  refreshPromise = onRefreshToken!();
+  const result = await refreshPromise;
+  isRefreshing = false;
+  refreshPromise = null;
+  return result;
+}
 
 export const api = {
   get<T>(endpoint: string, params?: Record<string, string>): Promise<T> {
     const searchParams = params ? `?${new URLSearchParams(params)}` : "";
     return request<T>(`${endpoint}${searchParams}`);
   },
-
   post<T>(endpoint: string, body?: unknown): Promise<T> {
     return request<T>(endpoint, {
       method: "POST",
       body: body ? JSON.stringify(body) : undefined,
     });
   },
-
   put<T>(endpoint: string, body?: unknown): Promise<T> {
     return request<T>(endpoint, {
       method: "PUT",
       body: body ? JSON.stringify(body) : undefined,
     });
   },
-
   delete<T>(endpoint: string): Promise<T> {
     return request<T>(endpoint, { method: "DELETE" });
   },

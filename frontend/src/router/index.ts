@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -83,6 +84,30 @@ const router = createRouter({
       component: () => import("@/views/NotFoundView.vue"),
     },
   ],
+});
+
+// ── Navigation Guard ──────────────────────────────────────────────────────
+
+const PUBLIC_ROUTES = ["/auth/login", "/auth/register"];
+
+router.beforeEach(async (to) => {
+  // Use Pinia store (must be created after app.use(pinia))
+  const auth = useAuthStore();
+
+  // Try to restore session on first navigation
+  if (!auth.isAuthenticated && !auth.isRefreshing) {
+    await auth.initAuth();
+  }
+
+  const isPublic = PUBLIC_ROUTES.includes(to.path);
+
+  if (!auth.isAuthenticated && !isPublic) {
+    return { path: "/auth/login", query: { redirect: to.fullPath } };
+  }
+
+  if (auth.isAuthenticated && isPublic) {
+    return { path: "/notes" };
+  }
 });
 
 export default router;
