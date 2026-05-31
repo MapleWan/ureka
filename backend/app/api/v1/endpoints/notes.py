@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
@@ -15,6 +15,7 @@ from app.schemas.note import (
     NoteUpdate,
 )
 from app.services import note_service
+from app.api.v1.endpoints.tags import associate_note_tags, remove_note_tag
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -42,9 +43,26 @@ async def create_note(
     db: AsyncSession = Depends(get_db),
 ):
     """Create a new note."""
-    note = await note_service.create_note(
-        db, current_user.id, title=body.title, content=body.content
+    tag_ids = (
+        [uuid.UUID(tid) for tid in body.tag_ids]
+        if body.tag_ids
+        else None
     )
+    category_id = (
+        uuid.UUID(body.category_id)
+        if body.category_id
+        else None
+    )
+    note = await note_service.create_note(
+        db,
+        current_user.id,
+        title=body.title,
+        content=body.content,
+        tag_ids=tag_ids,
+        category_id=category_id,
+    )
+    # Re-fetch with relationships loaded
+    note = await note_service.get_note(db, note.id, current_user.id)
     return {
         "code": 0,
         "message": "ok",
@@ -62,6 +80,8 @@ async def list_notes(
     ),
     pinned: str | None = Query(None, pattern=r"^(pinned|unpinned)$"),
     archived: bool = Query(False),
+    tag_id: str | None = Query(None),
+    category_id: str | None = Query(None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -72,6 +92,9 @@ async def list_notes(
     elif pinned == "unpinned":
         filter_pinned = False
 
+    filter_tag_id = uuid.UUID(tag_id) if tag_id else None
+    filter_category_id = uuid.UUID(category_id) if category_id else None
+
     notes, total = await note_service.list_notes(
         db,
         current_user.id,
@@ -80,6 +103,8 @@ async def list_notes(
         sort=sort,
         filter_pinned=filter_pinned,
         filter_archived=archived,
+        filter_tag_id=filter_tag_id,
+        filter_category_id=filter_category_id,
     )
 
     return {
@@ -122,9 +147,16 @@ async def update_note(
     """Update a note (partial update)."""
     await _get_user_note(db, note_id, current_user.id)  # existence check
     update_data = body.model_dump(exclude_unset=True)
+    # Convert tag_ids strings to UUIDs
+    if "tag_ids" in update_data and update_data["tag_ids"] is not None:
+        update_data["tag_ids"] = [uuid.UUID(tid) for tid in update_data["tag_ids"]]
+    if "category_id" in update_data and update_data["category_id"] is not None:
+        update_data["category_id"] = uuid.UUID(update_data["category_id"])
     note = await note_service.update_note(
         db, note_id, current_user.id, **update_data
     )
+    # Re-fetch with relationships loaded
+    note = await note_service.get_note(db, note_id, current_user.id)
     return {
         "code": 0,
         "message": "ok",
@@ -177,3 +209,29 @@ async def toggle_archive(
         "message": "ok",
         "data": NoteResponse.model_validate(note).model_dump(mode="json"),
     }
+
+
+# ── Tag associations ───────────────────────────────────────────────
+
+
+@router.post("/{note_id}/tags")
+async def add_tags_to_note(
+    note_id: uuid.UUID,
+    body: dict = Body(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Associate tags with a note (batch, idempotent)."""
+    tag_ids = [uuid.UUID(tid) for tid in body.get("tag_ids", [])]
+    return await associate_note_tags(note_id, tag_ids, current_user, db)
+
+
+@router.delete("/{note_id}/tags/{tag_id}")
+async def delete_tag_from_note(
+    note_id: uuid.UUID,
+    tag_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Remove a tag association from a note."""
+    return await remove_note_tag(note_id, tag_id, current_user, db)
