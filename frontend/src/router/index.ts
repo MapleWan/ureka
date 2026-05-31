@@ -72,11 +72,13 @@ const router = createRouter({
       path: "/auth/login",
       name: "login",
       component: () => import("@/views/LoginView.vue"),
+      meta: { layout: "blank" },
     },
     {
       path: "/auth/register",
       name: "register",
       component: () => import("@/views/RegisterView.vue"),
+      meta: { layout: "blank" },
     },
     {
       path: "/:pathMatch(.*)*",

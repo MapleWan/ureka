@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, computed } from "vue";
+import { useRoute } from "vue-router";
 import AppLayout from "@/components/layout/AppLayout.vue";
+
+const route = useRoute();
+const isBlankLayout = computed(() => route.meta.layout === "blank");
 
 // Initialize theme from localStorage or system preference
 onMounted(() => {
@@ -16,5 +20,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppLayout />
+  <router-view v-if="isBlankLayout" />
+  <AppLayout v-else />
 </template>
