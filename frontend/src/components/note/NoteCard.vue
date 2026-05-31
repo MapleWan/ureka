@@ -44,6 +44,21 @@ function openNote() {
 
     <p class="note-card__excerpt">{{ note.excerpt || "No content yet" }}</p>
 
+    <!-- Tag pills -->
+    <div v-if="note.tags && note.tags.length > 0" class="note-card__tags">
+      <span
+        v-for="tag in note.tags.slice(0, 3)"
+        :key="tag.id"
+        class="note-card__tag"
+        :style="{ background: tag.color + '18', color: tag.color }"
+      >
+        {{ tag.name }}
+      </span>
+      <span v-if="note.tags.length > 3" class="note-card__tag-more">
+        +{{ note.tags.length - 3 }}
+      </span>
+    </div>
+
     <div class="note-card__meta">
       <span>{{ formattedDate }}</span>
       <span class="note-card__dot">·</span>
@@ -108,6 +123,29 @@ function openNote() {
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 12px;
+}
+
+.note-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.note-card__tag {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.note-card__tag-more {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--bg-hover);
 }
 
 .note-card__meta {

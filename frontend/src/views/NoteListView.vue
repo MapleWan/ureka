@@ -1,16 +1,61 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useNotesStore } from "@/stores/notes";
+import { useTagsStore } from "@/stores/tags";
+import { useCategoriesStore } from "@/stores/categories";
 import NoteCard from "@/components/note/NoteCard.vue";
 import Pagination from "@/components/common/Pagination.vue";
 
 const router = useRouter();
 const store = useNotesStore();
+const tagsStore = useTagsStore();
+const categoriesStore = useCategoriesStore();
 
 onMounted(() => {
   store.fetchNotes();
+  tagsStore.fetchTags();
+  categoriesStore.fetchCategories();
 });
+
+const activeTagName = computed(() => {
+  if (!store.tagId) return null;
+  const tag = tagsStore.tags.find((t) => t.id === store.tagId);
+  return tag?.name || null;
+});
+
+const activeCategoryName = computed(() => {
+  if (!store.categoryId) return null;
+  const find = (items: any[]): string | null => {
+    for (const item of items) {
+      if (item.id === store.categoryId) return item.name;
+      if (item.children?.length) {
+        const found = find(item.children);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return find(categoriesStore.categories);
+});
+
+// Flatten category tree for dropdown with indentation
+const flatCategories = computed(() => {
+  const result: { id: string; label: string }[] = [];
+  const walk = (items: any[], depth: number) => {
+    for (const item of items) {
+      result.push({
+        id: item.id,
+        label: "— ".repeat(depth) + item.name,
+      });
+      if (item.children?.length) walk(item.children, depth + 1);
+    }
+  };
+  walk(categoriesStore.categories, 0);
+  return result;
+});
+
+const hasActiveFilter = computed(() => store.tagId || store.categoryId);
 
 function goToNew() {
   router.push("/notes/new");
@@ -38,22 +83,51 @@ function goToNew() {
     </header>
 
     <div class="list-toolbar">
-      <!-- Filter: All / Pinned -->
-      <div class="filter-group">
-        <button
-          class="filter-btn"
-          :class="{ 'filter-btn--active': store.pinned === 'all' }"
-          @click="store.setPinnedFilter('all')"
+      <div class="list-toolbar__left">
+        <!-- Filter: All / Pinned -->
+        <div class="filter-group">
+          <button
+            class="filter-btn"
+            :class="{ 'filter-btn--active': store.pinned === 'all' }"
+            @click="store.setPinnedFilter('all')"
+          >
+            All
+          </button>
+          <button
+            class="filter-btn"
+            :class="{ 'filter-btn--active': store.pinned === 'pinned' }"
+            @click="store.setPinnedFilter('pinned')"
+          >
+            Pinned
+          </button>
+        </div>
+
+        <!-- Tag filter dropdown -->
+        <select
+          class="sort-select"
+          :value="store.tagId || ''"
+          @change="store.setTagFilter(($event.target as HTMLSelectElement).value || null)"
         >
-          All
-        </button>
-        <button
-          class="filter-btn"
-          :class="{ 'filter-btn--active': store.pinned === 'pinned' }"
-          @click="store.setPinnedFilter('pinned')"
+          <option value="">All tags</option>
+          <option v-for="tag in tagsStore.tags" :key="tag.id" :value="tag.id">
+            {{ tag.name }}
+          </option>
+        </select>
+
+        <!-- Category filter dropdown -->
+        <select
+          class="sort-select"
+          :value="store.categoryId || ''"
+          @change="store.setCategoryFilter(($event.target as HTMLSelectElement).value || null)"
         >
-          Pinned
-        </button>
+          <option value="">All categories</option>
+          <option
+            v-for="cat in flatCategories"
+            :key="cat.id"
+            :value="cat.id"
+            v-text="cat.label"
+          />
+        </select>
       </div>
 
       <!-- Sort dropdown -->
@@ -68,6 +142,18 @@ function goToNew() {
         <option value="created_at">Oldest created</option>
         <option value="title">Title A-Z</option>
       </select>
+    </div>
+
+    <!-- Active filter indicators -->
+    <div v-if="hasActiveFilter" class="active-filters">
+      <div v-if="activeTagName" class="active-filter">
+        <span>Tag: <strong>{{ activeTagName }}</strong></span>
+        <button class="clear-filter-btn" @click="store.clearTagFilter()">✕</button>
+      </div>
+      <div v-if="activeCategoryName" class="active-filter">
+        <span>Category: <strong>{{ activeCategoryName }}</strong></span>
+        <button class="clear-filter-btn" @click="store.clearCategoryFilter()">✕</button>
+      </div>
     </div>
 
     <!-- Loading state -->
@@ -168,7 +254,50 @@ function goToNew() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Active filter indicators ─── */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.active-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bg-hover);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+.clear-filter-btn {
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.clear-filter-btn:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
 }
 
 .filter-group {

@@ -3,10 +3,14 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEditorStore } from "@/stores/editor";
 import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
+import TagSelector from "@/components/common/TagSelector.vue";
+import CategorySelector from "@/components/common/CategorySelector.vue";
 
 const route = useRoute();
 const router = useRouter();
 const editor = useEditorStore();
+
+const showSidePanel = ref(true);
 
 const isNewNote = computed(() => route.params.id === "new");
 // Default: new note → edit mode; existing note → preview (read) mode
@@ -192,6 +196,25 @@ function insertMarkdown(syntax: string) {
     <template v-else>
       <!-- Top bar -->
       <header class="editor-topbar">
+        <!-- Side panel toggle -->
+        <button
+          class="btn-icon"
+          :title="showSidePanel ? 'Hide panel' : 'Show panel'"
+          @click="showSidePanel = !showSidePanel"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+          </svg>
+        </button>
         <button class="btn-back" @click="goBack">
           <svg
             viewBox="0 0 24 24"
@@ -290,8 +313,10 @@ function insertMarkdown(syntax: string) {
         </div>
       </header>
 
-      <!-- Editor card -->
-      <div class="editor-card">
+      <!-- Main layout: editor card + side panel -->
+      <div class="editor-layout">
+        <!-- Editor card -->
+        <div class="editor-card">
         <!-- Title -->
         <input
           v-model="editor.title"
@@ -356,13 +381,32 @@ function insertMarkdown(syntax: string) {
         <MarkdownPreview v-else :content="editor.content" />
         </div>
       </div><!-- .editor-card -->
+
+      <!-- Right side panel -->
+      <aside v-if="showSidePanel" class="editor-side-panel">
+        <div class="panel-section">
+          <TagSelector
+            :model-value="editor.selectedTags"
+            :disabled="isPreview"
+            @update:model-value="editor.selectedTags = $event"
+          />
+        </div>
+        <div class="panel-section">
+          <CategorySelector
+            :model-value="editor.selectedCategoryId"
+            :disabled="isPreview"
+            @update:model-value="editor.setCategory($event)"
+          />
+        </div>
+      </aside>
+      </div><!-- .editor-layout -->
     </template>
   </div>
 </template>
 
 <style scoped>
 .editor-page {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 16px 32px 48px;
 }
@@ -377,14 +421,21 @@ function insertMarkdown(syntax: string) {
   overflow-y: auto;
 }
 
-.editor-page--fullscreen .editor-card {
+.editor-page--fullscreen .editor-layout {
   max-width: 1100px;
   margin: 0 auto;
-  min-height: calc(100vh - 48px);
 }
 
-/* ─── Editor card ─── */
+/* ─── Layout ─── */
+.editor-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
 .editor-card {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 140px);
@@ -393,6 +444,22 @@ function insertMarkdown(syntax: string) {
   box-shadow: var(--card-shadow);
   border: var(--card-border);
   padding: 40px 48px;
+}
+
+/* ─── Side panel ─── */
+.editor-side-panel {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel-section {
+  padding: 16px;
+  background: var(--card-bg);
+  border-radius: var(--radius-md);
+  border: var(--card-border);
 }
 
 /* ─── Error ─── */
