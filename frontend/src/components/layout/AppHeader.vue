@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
+import BaseDropdown from "@/components/common/BaseDropdown.vue";
+
+const router = useRouter();
+const auth = useAuthStore();
 
 const theme = ref(
   document.documentElement.getAttribute("data-theme") || "light"
@@ -11,6 +17,11 @@ function toggleTheme() {
   document.documentElement.setAttribute("data-theme", next);
   localStorage.setItem("theme", next);
 }
+
+const userMenuItems = [
+  { label: "Settings", action: () => router.push("/settings") },
+  { label: "Sign out", action: () => auth.logout().then(() => router.push("/auth/login")) },
+];
 </script>
 
 <template>
@@ -43,8 +54,15 @@ function toggleTheme() {
         + New
       </button>
 
-      <!-- User avatar (placeholder) -->
-      <div class="user-avatar-placeholder">?</div>
+      <!-- User menu -->
+      <BaseDropdown v-if="auth.isAuthenticated" :items="userMenuItems">
+        <template #trigger>
+          <div class="user-avatar">
+            {{ auth.user?.username?.charAt(0).toUpperCase() || "U" }}
+          </div>
+        </template>
+      </BaseDropdown>
+      <router-link v-else to="/auth/login" class="signin-link">Sign in</router-link>
     </div>
   </header>
 </template>
@@ -137,17 +155,39 @@ function toggleTheme() {
   color: var(--text-primary);
 }
 
-.user-avatar-placeholder {
+.user-avatar {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-full);
-  background: var(--bg-hover);
+  background: var(--accent);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  color: var(--text-muted);
   font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.user-avatar:hover {
+  filter: brightness(1.1);
+}
+
+.signin-link {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.signin-link:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  text-decoration: none;
 }
 
 .btn-primary {
