@@ -8,6 +8,7 @@ import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
 import TagSelector from "@/components/common/TagSelector.vue";
 import CategorySelector from "@/components/common/CategorySelector.vue";
 import AttachmentList from "@/components/note/AttachmentList.vue";
+import ResonatePanel from "@/components/discovery/ResonatePanel.vue";
 import { useResponsive } from "@/composables/useResponsive";
 
 const route = useRoute();
@@ -412,6 +413,11 @@ function insertMarkdown(syntax: string) {
           <!-- Read mode: meta + Edit -->
           <template v-if="isPreview && !isNewNote">
             <span class="note-meta-text">{{ editor.wordCount }} words</span>
+            <span class="note-meta-divider">·</span>
+            <span v-if="editor.isIndexed" class="note-meta-text" :title="editor.indexingStatus === 'failed' ? (editor.indexingError || '索引生成失败') : ''">
+              {{ editor.indexingStatus === 'indexed' ? '🧬 已索引' : editor.indexingStatus === 'failed' ? '🧬 索引失败' : '🧬 索引中' }}
+            </span>
+            <span v-else class="note-meta-text" style="color: var(--text-muted)">🔒 未索引</span>
             <button class="btn-edit" @click="enterEditMode">
               <svg
                 viewBox="0 0 24 24"
@@ -544,6 +550,17 @@ function insertMarkdown(syntax: string) {
       <!-- Right side panel -->
       <aside v-if="showSidePanel" class="editor-side-panel">
         <div class="panel-section">
+          <label class="index-toggle">
+            <input
+              type="checkbox"
+              :checked="editor.isIndexed"
+              :disabled="isPreview"
+              @change="editor.toggleIndexed()"
+            />
+            <span>参与搜索与 AI 索引</span>
+          </label>
+        </div>
+        <div class="panel-section">
           <TagSelector
             :model-value="editor.selectedTags"
             :disabled="isPreview"
@@ -559,6 +576,9 @@ function insertMarkdown(syntax: string) {
         </div>
         <div class="panel-section" v-if="!isNewNote">
           <AttachmentList :readonly="isPreview" />
+        </div>
+        <div class="panel-section" v-if="!isNewNote">
+          <ResonatePanel />
         </div>
       </aside>
       </div><!-- .editor-layout -->
@@ -626,6 +646,22 @@ function insertMarkdown(syntax: string) {
   background: var(--card-bg);
   border-radius: var(--radius-md);
   border: var(--card-border);
+}
+
+.index-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.index-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 /* ─── Error ─── */

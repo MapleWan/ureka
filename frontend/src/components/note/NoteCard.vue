@@ -92,6 +92,12 @@ async function handleDelete(e: MouseEvent) {
       <span>{{ formattedDate }}</span>
       <span class="text-border-default">·</span>
       <span>{{ note.word_count }} words</span>
+      <template v-if="note.is_indexed">
+        <span class="text-border-default">·</span>
+        <span v-if="note.indexing_status === 'indexed'" class="text-11px text-green-600">🧬 已索引</span>
+        <span v-else-if="note.indexing_status === 'pending'" class="text-11px text-amber-600">🧬 索引中</span>
+        <span v-else-if="note.indexing_status === 'failed'" class="text-11px text-red-500 cursor-help" :title="note.indexing_error || '索引生成失败'">🧬 索引失败</span>
+      </template>
     </div>
   </article>
 </template>
