@@ -13,6 +13,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // 允许内网任意主机名/IP 访问（Vite 安全检查默认会拒绝陌生 Host 头）
+    allowedHosts: true,
     proxy: {
       "/api": {
         // 本地开发 → localhost:8000，Docker 内 → backend:8000
