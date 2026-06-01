@@ -86,19 +86,12 @@ function handleLoadMore() {
 
 <template>
   <div class="chat-view">
-    <!-- Mobile back -->
-    <button
-      v-if="isMobile && !showSessionList"
-      class="mobile-back-btn"
-      @click="showSessionList = true"
-    >
-      <svg viewBox="0 0 16 16" fill="none" class="back-icon"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      对话列表
-    </button>
-
     <!-- Session sidebar -->
     <aside class="session-sidebar" :class="{ visible: !isMobile || showSessionList }">
       <div class="sidebar-header">
+        <button v-if="isMobile" class="sidebar-close-btn" @click="showSessionList = false" aria-label="返回对话">
+          <svg viewBox="0 0 16 16" fill="none" class="back-icon"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
         <h3>对话</h3>
         <button class="new-session-btn" :disabled="store.isStreaming" @click="handleNewSession">
           <svg viewBox="0 0 16 16" fill="none" class="plus-icon"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -130,6 +123,16 @@ function handleLoadMore() {
 
     <!-- Chat main -->
     <main class="chat-main" :class="{ hidden: isMobile && showSessionList }">
+      <!-- Mobile back to session list -->
+      <button
+        v-if="isMobile"
+        class="mobile-back-btn"
+        @click="showSessionList = true"
+      >
+        <svg viewBox="0 0 16 16" fill="none" class="back-icon"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        对话列表
+      </button>
+
       <!-- Empty -->
       <div v-if="!store.currentSessionId" class="chat-empty">
         <svg viewBox="0 0 48 48" fill="none" class="empty-icon-svg">
@@ -257,6 +260,22 @@ function handleLoadMore() {
   cursor: not-allowed;
 }
 
+.sidebar-close-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  margin-right: 8px;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar-close-btn .back-icon {
+  width: 18px;
+  height: 18px;
+}
+
 .plus-icon {
   width: 14px;
   height: 14px;
@@ -277,10 +296,12 @@ function handleLoadMore() {
 .session-item {
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: 14px 16px;
   cursor: pointer;
   border-bottom: 1px solid var(--border-subtle);
   transition: background 0.12s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .session-item:hover {
@@ -511,24 +532,23 @@ function handleLoadMore() {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 10;
-    padding: 6px 10px;
+    padding: 10px 16px;
     background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
     color: var(--text-secondary);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     font-family: inherit;
     cursor: pointer;
+    flex-shrink: 0;
   }
 
   .back-icon {
     width: 14px;
     height: 14px;
   }
+
+  .sidebar-close-btn { display: flex; }
 
   .session-sidebar {
     position: fixed;

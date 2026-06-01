@@ -86,17 +86,8 @@ export const useEditorStore = defineStore("editor", () => {
     isIndexed.value = true;
     indexingStatus.value = "pending";
     indexingError.value = null;
-    // Restore draft from localStorage
-    const draft = localStorage.getItem(DRAFT_KEY);
-    if (draft) {
-      try {
-        const parsed = JSON.parse(draft);
-        if (parsed.title) title.value = parsed.title;
-        if (parsed.content) content.value = parsed.content;
-      } catch {
-        /* ignore corrupt draft */
-      }
-    }
+    // 新建笔记时清除旧草稿，避免上一份未保存内容污染新笔记
+    localStorage.removeItem(DRAFT_KEY);
   }
 
   async function save(): Promise<string> {
