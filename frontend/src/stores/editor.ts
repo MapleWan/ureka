@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 import api from "@/utils/api";
 import type { Note } from "@/types";
+import { useToast } from "@/composables/useToast";
 import { useAttachmentsStore } from "./attachments";
 
 const DRAFT_KEY = "ureka_draft";
@@ -28,6 +29,9 @@ export const useEditorStore = defineStore("editor", () => {
   const lastSavedContent = ref("");
   const selectedTags = ref<Array<{ id: string; name: string; color: string }>>([]);
   const selectedCategoryId = ref<string | null>(null);
+  const isIndexed = ref(true);
+  const indexingStatus = ref("pending");
+  const indexingError = ref<string | null>(null);
 
   let autoSaveTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -60,6 +64,9 @@ export const useEditorStore = defineStore("editor", () => {
       color: t.color,
     }));
     selectedCategoryId.value = (data as any).category?.id || null;
+    isIndexed.value = data.is_indexed ?? true;
+    indexingStatus.value = data.indexing_status || "pending";
+    indexingError.value = data.indexing_error || null;
 
     // 加载笔记关联的附件
     const attachmentsStore = useAttachmentsStore();
@@ -76,6 +83,9 @@ export const useEditorStore = defineStore("editor", () => {
     isDirty.value = false;
     selectedTags.value = [];
     selectedCategoryId.value = null;
+    isIndexed.value = true;
+    indexingStatus.value = "pending";
+    indexingError.value = null;
     // Restore draft from localStorage
     const draft = localStorage.getItem(DRAFT_KEY);
     if (draft) {
@@ -97,6 +107,7 @@ export const useEditorStore = defineStore("editor", () => {
         content: content.value,
         tag_ids: selectedTags.value.map((t) => t.id),
         category_id: selectedCategoryId.value,
+        is_indexed: isIndexed.value,
       };
       let data: Note;
       if (noteId.value) {
@@ -107,7 +118,17 @@ export const useEditorStore = defineStore("editor", () => {
       }
       lastSavedContent.value = content.value;
       isDirty.value = false;
+      indexingStatus.value = data.indexing_status || "pending";
+      indexingError.value = data.indexing_error || null;
       localStorage.removeItem(DRAFT_KEY);
+
+      // 索引失败时弹出错误提示
+      if (data.indexing_status === "failed") {
+        const toast = useToast();
+        const errMsg = data.indexing_error || "索引生成失败";
+        toast.error(`🧬 索引失败：${errMsg}`);
+      }
+
       return noteId.value!;
     } finally {
       isSaving.value = false;
@@ -126,6 +147,11 @@ export const useEditorStore = defineStore("editor", () => {
 
   function setCategory(categoryId: string | null) {
     selectedCategoryId.value = categoryId;
+  }
+
+  function toggleIndexed() {
+    isIndexed.value = !isIndexed.value;
+    isDirty.value = true;
   }
 
   function saveDraftToLocalStorage() {
@@ -168,6 +194,9 @@ export const useEditorStore = defineStore("editor", () => {
     isSaving,
     selectedTags,
     selectedCategoryId,
+    isIndexed,
+    indexingStatus,
+    indexingError,
     loadNote,
     resetForNew,
     save,
@@ -178,5 +207,6 @@ export const useEditorStore = defineStore("editor", () => {
     addTag,
     removeTag,
     setCategory,
+    toggleIndexed,
   };
 });
