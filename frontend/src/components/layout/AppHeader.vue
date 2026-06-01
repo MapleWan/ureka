@@ -2,10 +2,28 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
+import { useSearchStore } from "@/stores/search";
 import BaseDropdown from "@/components/common/BaseDropdown.vue";
 
 const router = useRouter();
 const auth = useAuthStore();
+const searchStore = useSearchStore();
+
+const headerQuery = ref("");
+
+function onHeaderSearchFocus() {
+  searchStore.openOverlay();
+}
+
+function onHeaderSearchKeydown(e: KeyboardEvent) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const q = headerQuery.value.trim();
+    if (q) {
+      router.push(`/search?q=${encodeURIComponent(q)}`);
+    }
+  }
+}
 
 const theme = ref(
   document.documentElement.getAttribute("data-theme") || "light"
@@ -37,9 +55,12 @@ const userMenuItems = [
       <div class="search-box">
         <span class="search-icon">🔍</span>
         <input
+          v-model="headerQuery"
           type="text"
-          placeholder="Search (Ctrl+K)"
+          placeholder="搜索笔记... (Ctrl+K)"
           class="search-input"
+          @focus="onHeaderSearchFocus"
+          @keydown="onHeaderSearchKeydown"
         />
         <kbd class="search-kbd">⌘K</kbd>
       </div>

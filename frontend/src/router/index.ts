@@ -59,6 +59,11 @@ const router = createRouter({
       component: () => import("@/views/CategoryManagerView.vue"),
     },
     {
+      path: "/search",
+      name: "search",
+      component: () => import("@/views/SearchResultView.vue"),
+    },
+    {
       path: "/imports",
       name: "imports",
       component: () => import("@/views/ImportManagerView.vue"),

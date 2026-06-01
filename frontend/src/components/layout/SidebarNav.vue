@@ -1,8 +1,29 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { useSearchStore } from "@/stores/search";
 
 const router = useRouter();
 const route = useRoute();
+const searchStore = useSearchStore();
+
+// 侧边栏搜索
+const sidebarQuery = ref("");
+
+function onSidebarSearchFocus() {
+  // 聚焦时打开全局搜索弹层
+  searchStore.openOverlay();
+}
+
+function onSidebarSearchKeydown(e: KeyboardEvent) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const q = sidebarQuery.value.trim();
+    if (q) {
+      router.push(`/search?q=${encodeURIComponent(q)}`);
+    }
+  }
+}
 
 interface NavItem {
   label: string;
@@ -54,9 +75,12 @@ function navigate(path: string) {
     <div class="sidebar-search">
       <span class="sidebar-search-icon">🔍</span>
       <input
+        v-model="sidebarQuery"
         type="text"
-        placeholder="Search notes..."
+        placeholder="搜索笔记..."
         class="sidebar-search-input"
+        @focus="onSidebarSearchFocus"
+        @keydown="onSidebarSearchKeydown"
       />
     </div>
 
