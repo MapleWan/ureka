@@ -44,6 +44,31 @@ def extract_excerpt(content: str, max_length: int = 200) -> str:
     return truncated + "..."
 
 
+def _truncate_error(msg: str, max_len: int = 500) -> str:
+    """截断过长的错误信息，提取关键部分。"""
+    if len(msg) <= max_len:
+        return msg
+    return msg[:max_len] + "..."
+
+
+async def _update_indexing_status(note_id: uuid.UUID, status: str, error: str) -> None:
+    """在独立事务中更新笔记的索引进度（供 embedding 失败后回写）。"""
+    from app.database import async_session_factory
+    from sqlalchemy import update
+    from app.models.note import Note as NoteModel
+
+    try:
+        async with async_session_factory() as s:
+            await s.execute(
+                update(NoteModel)
+                .where(NoteModel.id == note_id)
+                .values(indexing_status=status, indexing_error=_truncate_error(error))
+            )
+            await s.commit()
+    except Exception as e:
+        logger.error("Failed to update indexing status for %s: %s", note_id, e)
+
+
 def count_words(content: str) -> int:
     """Count words in content.
 
@@ -73,6 +98,7 @@ async def create_note(
     content: str = "",
     tag_ids: list[uuid.UUID] | None = None,
     category_id: uuid.UUID | None = None,
+    is_indexed: bool = True,
 ) -> Note:
     """Create a new note."""
     note = Note(
@@ -82,6 +108,7 @@ async def create_note(
         excerpt=extract_excerpt(content),
         word_count=count_words(content),
         category_id=category_id,
+        is_indexed=is_indexed,
     )
     db.add(note)
     await db.commit()
@@ -99,14 +126,38 @@ async def create_note(
     except Exception as e:
         logger.warning("Failed to write note file for %s: %s", note.id, e)
 
-    # 更新全文搜索向量（异步不阻塞主流程）
-    try:
-        await search_service.update_note_search_vector(
-            db, note.id, note.title, note.excerpt, content
-        )
-    except Exception as e:
-        logger.warning("Failed to update search vector for %s: %s", note.id, e)
+    # 先提交笔记，确保保存不受后续索引操作影响
+    await db.commit()
+    await db.refresh(note)
+    _nid, _ntitle = note.id, note.title  # 保存下来，防止后续 commit/rollback 导致 expired
+    if note.is_indexed:
+        try:
+            await search_service.update_note_search_vector(
+                db, _nid, _ntitle, note.excerpt, content
+            )
+        except Exception as e:
+            logger.warning("Failed to update search vector for %s: %s", _nid, e)
 
+        try:
+            from app.services.embedding_service import generate_embeddings_for_note
+            count = await generate_embeddings_for_note(db, _nid, _ntitle, content, user_id)
+            note.indexing_status = "indexed" if count > 0 else "failed"
+            note.indexing_error = None if count > 0 else "Embedding generation returned 0 chunks"
+            await db.commit()
+        except Exception as e:
+            await db.rollback()
+            logger.warning("Failed to generate embeddings for %s: %s", _nid, e)
+            # 回写失败状态到 DB（新事务，不受 rollback 影响）
+            await _update_indexing_status(_nid, "failed", str(e))
+    else:
+        note.indexing_status = "not_indexed"
+        try:
+            await search_service.update_note_search_vector(db, _nid, "", "", "")
+        except Exception:
+            pass
+        await db.commit()
+
+    await db.refresh(note)
     return note
 
 
@@ -181,15 +232,44 @@ async def update_note(
     except Exception as e:
         logger.warning("Failed to update note file for %s: %s", note.id, e)
 
-    # 更新全文搜索向量（标题或内容变更时刷新）
-    if "content" in updates or "title" in updates:
-        try:
-            await search_service.update_note_search_vector(
-                db, note.id, note.title, note.excerpt, note.content
-            )
-        except Exception as e:
-            logger.warning("Failed to update search vector for %s: %s", note.id, e)
+    # 内容/索引状态变更时刷新搜索向量和 embedding
+    content_changed = "content" in updates or "title" in updates
+    index_toggled = "is_indexed" in updates
 
+    if content_changed or index_toggled:
+        _nid = note.id
+        if note.is_indexed:
+            try:
+                await search_service.update_note_search_vector(
+                    db, _nid, note.title, note.excerpt, note.content
+                )
+            except Exception as e:
+                logger.warning("Failed to update search vector for %s: %s", _nid, e)
+
+            try:
+                from app.services.embedding_service import generate_embeddings_for_note
+                count = await generate_embeddings_for_note(
+                    db, _nid, note.title, note.content, user_id
+                )
+                note.indexing_status = "indexed" if count > 0 else "failed"
+                note.indexing_error = None if count > 0 else "Embedding generation returned 0 chunks"
+                await db.commit()
+            except Exception as e:
+                await db.rollback()
+                logger.warning("Failed to regenerate embeddings for %s: %s", _nid, e)
+                # 回写失败状态到 DB（新事务，不受 rollback 影响）
+                await _update_indexing_status(_nid, "failed", str(e))
+        else:
+            note.indexing_status = "not_indexed"
+            try:
+                await search_service.update_note_search_vector(
+                    db, _nid, "", "", ""
+                )
+            except Exception:
+                pass
+            await db.commit()
+
+    await db.refresh(note)
     return note
 
 

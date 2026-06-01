@@ -218,6 +218,320 @@ async def update_note_search_vector(
 # ── 高亮摘要 ─────────────────────────────────────────────────────────
 
 
+# ── 语义搜索 ──────────────────────────────────────────────────────────
+
+
+def _format_vector_param(vector: list[float]) -> str:
+    """将向量格式化为 pgvector raw SQL 参数。"""
+    return "[" + ",".join(str(float(v)) for v in vector) + "]"
+
+
+async def semantic_search(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    query: str,
+    *,
+    top_k: int = 10,
+    provider_name: str = "",
+    api_key: str = "",
+    base_url: str = "",
+    model: str = "",
+) -> list[tuple["Note", float]]:
+    """语义搜索：查询向量化 → pgvector cosine 相似度检索。
+
+    对 query 生成 embedding，在 note_embeddings 表中做 cosine 相似度搜索，
+    返回 Top-K 笔记及其相似度分数。仅检索 is_indexed=True 的笔记。
+
+    Args:
+        db: 数据库 session。
+        user_id: 当前用户 ID。
+        query: 搜索查询文本。
+        top_k: 返回结果数上限。
+        provider_name: Embedding provider 名称，留空使用全局配置。
+        api_key: API Key，留空使用全局配置或用户偏好。
+        base_url: 自定义端点，留空使用默认。
+        model: Embedding 模型，留空使用默认。
+
+    Returns:
+        list of (Note, similarity_score)，按相似度降序排列。
+    """
+    from app.services.ai_service import get_embed_provider
+
+    if not query or not query.strip():
+        return []
+
+    try:
+        provider = get_embed_provider(
+            provider_name=provider_name,
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+        )
+        embedding_result = await provider.embed([query.strip()])
+        query_vector = embedding_result[0]
+        query_dim = len(query_vector)
+    except Exception as e:
+        logger.error("语义搜索 query embedding 生成失败: %s", e)
+        return []
+
+    # pgvector cosine 相似度检索（仅检索开启索引的笔记）
+    from sqlalchemy import text
+
+    sql = text(
+        """
+        SELECT
+            n.id,
+            n.title,
+            n.excerpt,
+            n.word_count,
+            n.is_pinned,
+            n.is_archived,
+            n.created_at,
+            n.updated_at,
+            1 - (ne.embedding <=> CAST(:query_vector AS vector)) AS similarity
+        FROM note_embeddings ne
+        JOIN notes n ON n.id = ne.note_id
+        WHERE n.user_id = :user_id
+          AND n.deleted_at IS NULL
+          AND n.is_archived = FALSE
+          AND n.is_indexed = TRUE
+          AND vector_dims(ne.embedding) = :query_dim
+        ORDER BY similarity DESC
+        LIMIT :top_k
+        """
+    )
+
+    result = await db.execute(
+        sql,
+        {
+            "query_vector": _format_vector_param(query_vector),
+            "query_dim": query_dim,
+            "user_id": user_id,
+            "top_k": top_k,
+        },
+    )
+    rows = result.all()
+
+    if not rows:
+        return []
+
+    # 去重：同一篇笔记的多个 chunk 只保留最高分
+    seen: set[uuid.UUID] = set()
+    deduped: list[tuple["Note", float]] = []
+    for row in rows:
+        note_id = row.id
+        if note_id in seen:
+            continue
+        seen.add(note_id)
+
+        from app.models.note import Note
+
+        note = Note(
+            id=note_id,
+            title=row.title,
+            excerpt=row.excerpt,
+            word_count=row.word_count,
+            is_pinned=row.is_pinned,
+            is_archived=row.is_archived,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
+        deduped.append((note, float(row.similarity)))
+
+    return deduped
+
+
+# ── 混合搜索 ──────────────────────────────────────────────────────────
+
+
+async def hybrid_search(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    query: str,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+    rrf_k: int = 60,
+) -> tuple[list[dict], int]:
+    """混合搜索：全文搜索 + 语义搜索，RRF 融合排序。
+
+    并行执行全文搜索和语义搜索，使用 Reciprocal Rank Fusion
+    合并两个结果列表，返回融合排序后的结果。
+
+    Args:
+        db: 数据库 session。
+        user_id: 当前用户 ID。
+        query: 搜索查询文本。
+        page: 页码。
+        page_size: 每页数量。
+        rrf_k: RRF 平滑参数（默认 60）。
+
+    Returns:
+        (items, total) — items 为结果字典列表，total 为总数。
+    """
+    import asyncio
+
+    # 并行执行两种搜索
+    fulltext_result: tuple[list, int] = ([], 0)
+    semantic_result: list = []
+
+    async def _fulltext():
+        nonlocal fulltext_result
+        try:
+            fulltext_result = await search_notes(
+                db, user_id, query, page=1, page_size=100
+            )
+        except Exception as e:
+            logger.warning("混合搜索 — 全文搜索失败: %s", e)
+
+    async def _semantic():
+        nonlocal semantic_result
+        try:
+            semantic_result = await semantic_search(
+                db, user_id, query, top_k=50
+            )
+        except Exception as e:
+            logger.warning("混合搜索 — 语义搜索失败: %s", e)
+
+    await asyncio.gather(_fulltext(), _semantic())
+
+    ft_notes, ft_total = fulltext_result
+
+    # RRF 融合
+    # rank 从 1 开始
+    ft_ranks: dict[uuid.UUID, int] = {}
+    for i, note in enumerate(ft_notes):
+        ft_ranks[note.id] = i + 1
+
+    sem_ranks: dict[uuid.UUID, int] = {}
+    for i, (note, _score) in enumerate(semantic_result):
+        sem_ranks[note.id] = i + 1
+
+    # 计算 RRF 分数
+    all_note_ids = set(ft_ranks.keys()) | set(sem_ranks.keys())
+    rrf_scores: dict[uuid.UUID, float] = {}
+    for nid in all_note_ids:
+        ft_rank = ft_ranks.get(nid, len(ft_notes) + 1)
+        sem_rank = sem_ranks.get(nid, len(semantic_result) + 1)
+        rrf_scores[nid] = (1.0 / (rrf_k + ft_rank)) + (1.0 / (rrf_k + sem_rank))
+
+    # 按 RRF 分数降序排列
+    sorted_ids = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)
+
+    total = len(sorted_ids)
+
+    # 分页
+    offset = (page - 1) * page_size
+    page_ids = sorted_ids[offset : offset + page_size]
+
+    # 构建结果
+    # 从全文搜索结果中获取完整 Note 对象
+    ft_map: dict[uuid.UUID, "Note"] = {}
+    for note in ft_notes:
+        ft_map[note.id] = note
+
+    sem_map: dict[uuid.UUID, "Note"] = {}
+    sem_score_map: dict[uuid.UUID, float] = {}
+    for note, score in semantic_result:
+        sem_map[note.id] = note
+        sem_score_map[note.id] = score
+
+    items = []
+    for nid in page_ids:
+        note = ft_map.get(nid) or sem_map.get(nid)
+        if note is None:
+            continue
+        match_types = []
+        if nid in ft_ranks:
+            match_types.append("fulltext")
+        if nid in sem_ranks:
+            match_types.append("semantic")
+
+        items.append({
+            "id": str(nid),
+            "title": note.title,
+            "excerpt": note.excerpt,
+            "word_count": note.word_count,
+            "is_pinned": note.is_pinned,
+            "is_archived": note.is_archived,
+            "created_at": note.created_at,
+            "updated_at": note.updated_at,
+            "similarity_score": sem_score_map.get(nid),
+            "rrf_score": rrf_scores[nid],
+            "match_types": match_types,
+        })
+
+    return items, total
+
+
+# ── 统一搜索入口 ──────────────────────────────────────────────────────
+
+
+async def search(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    query: str,
+    *,
+    type: str = "fulltext",
+    page: int = 1,
+    page_size: int = 20,
+):
+    """统一搜索入口，根据 type 参数路由到不同的搜索方法。
+
+    Args:
+        db: 数据库 session。
+        user_id: 当前用户 ID。
+        query: 搜索查询文本。
+        type: 搜索类型 — "fulltext"、"semantic"、"hybrid"。
+        page: 页码。
+        page_size: 每页数量。
+
+    Returns:
+        (items, total) 元组。
+    """
+    if type == "semantic":
+        results = await semantic_search(db, user_id, query, top_k=page_size * page)
+        total = len(results)
+        offset = (page - 1) * page_size
+        page_results = results[offset : offset + page_size]
+        items = []
+        for note, score in page_results:
+            items.append({
+                "id": str(note.id),
+                "title": note.title,
+                "excerpt": getattr(note, "excerpt", ""),
+                "word_count": getattr(note, "word_count", 0),
+                "is_pinned": getattr(note, "is_pinned", False),
+                "is_archived": getattr(note, "is_archived", False),
+                "created_at": getattr(note, "created_at", None),
+                "updated_at": getattr(note, "updated_at", None),
+                "similarity_score": score,
+                "match_types": ["semantic"],
+            })
+        return items, total
+    elif type == "hybrid":
+        return await hybrid_search(db, user_id, query, page=page, page_size=page_size)
+    else:
+        # fulltext
+        notes, total = await search_notes(
+            db, user_id, query, page=page, page_size=page_size
+        )
+        items = []
+        for note in notes:
+            items.append({
+                "id": str(note.id),
+                "title": note.title,
+                "excerpt": note.excerpt,
+                "word_count": note.word_count,
+                "is_pinned": note.is_pinned,
+                "is_archived": note.is_archived,
+                "created_at": note.created_at,
+                "updated_at": note.updated_at,
+                "match_types": ["fulltext"],
+            })
+        return items, total
+
+
 def highlight_excerpt(content: str, query: str, max_length: int = 200) -> str:
     """在文本中高亮搜索关键词，返回带 <mark> 标签的摘要片段。
 
