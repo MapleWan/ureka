@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 import api from "@/utils/api";
 import type { Note } from "@/types";
+import { useAttachmentsStore } from "./attachments";
 
 const DRAFT_KEY = "ureka_draft";
 
@@ -59,6 +60,10 @@ export const useEditorStore = defineStore("editor", () => {
       color: t.color,
     }));
     selectedCategoryId.value = (data as any).category?.id || null;
+
+    // 加载笔记关联的附件
+    const attachmentsStore = useAttachmentsStore();
+    attachmentsStore.fetchAttachments(data.id);
   }
 
   function resetForNew() {

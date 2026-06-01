@@ -160,7 +160,7 @@ async function handleDelete() {
 
 <style scoped>
 .tag-manager {
-  max-width: 720px;
+  max-width: var(--content-max);
   margin: 0 auto;
   padding: 24px;
 }

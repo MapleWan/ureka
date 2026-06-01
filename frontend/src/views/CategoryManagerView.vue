@@ -184,7 +184,7 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
 
 <style scoped>
 .cat-manager {
-  max-width: 720px;
+  max-width: var(--content-max);
   margin: 0 auto;
   padding: 24px;
 }

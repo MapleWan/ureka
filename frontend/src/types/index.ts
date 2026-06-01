@@ -121,7 +121,14 @@ export interface Attachment {
   mime_type: string;
   size: number;
   note_id: string | null;
+  md5_hash: string;
   created_at: string;
+}
+
+// ── Daily Calendar ─────────────────────────────────────────────────────────
+
+export interface CalendarResponse {
+  dates: string[];
 }
 
 // ── Pagination ─────────────────────────────────────────────────────────────

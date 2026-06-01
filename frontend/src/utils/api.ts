@@ -100,6 +100,54 @@ export const api = {
   delete<T>(endpoint: string): Promise<T> {
     return request<T>(endpoint, { method: "DELETE" });
   },
+  del<T>(endpoint: string): Promise<T> {
+    return request<T>(endpoint, { method: "DELETE" });
+  },
+  /** 上传文件（multipart/form-data），不设置 Content-Type 让浏览器自动处理 */
+  async upload<T>(endpoint: string, formData: FormData): Promise<T> {
+    const url = `${BASE_URL}${endpoint}`;
+    const headers: Record<string, string> = {};
+
+    const token = getAccessToken?.();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    let response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: formData,
+      credentials: "include",
+    });
+
+    if (response.status === 401 && onRefreshToken) {
+      const newToken = await refreshWithLock();
+      if (newToken) {
+        headers["Authorization"] = `Bearer ${newToken}`;
+        response = await fetch(url, {
+          method: "POST",
+          headers,
+          body: formData,
+          credentials: "include",
+        });
+      } else {
+        window.location.href = "/auth/login";
+        throw new ApiError(401, "Session expired");
+      }
+    }
+
+    const data: ApiResponse<T> = await response.json();
+
+    if (!response.ok || data.code !== 0) {
+      throw new ApiError(data.code || response.status, data.message || "Upload failed");
+    }
+
+    return data.data as T;
+  },
+  /** 获取 API 基础 URL（用于构建下载链接等） */
+  getBaseUrl(): string {
+    return "";
+  },
 };
 
 export { ApiError };

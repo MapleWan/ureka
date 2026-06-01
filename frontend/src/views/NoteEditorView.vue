@@ -2,13 +2,16 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEditorStore } from "@/stores/editor";
+import { useAttachmentsStore } from "@/stores/attachments";
 import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
 import TagSelector from "@/components/common/TagSelector.vue";
 import CategorySelector from "@/components/common/CategorySelector.vue";
+import AttachmentList from "@/components/note/AttachmentList.vue";
 
 const route = useRoute();
 const router = useRouter();
 const editor = useEditorStore();
+const attachmentsStore = useAttachmentsStore();
 
 const showSidePanel = ref(true);
 
@@ -87,6 +90,98 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
     e.preventDefault();
     e.returnValue = "";
   }
+}
+
+// ── Drag & Drop 上传 ──────────────────────────────────────────────
+
+const isDragging = ref(false);
+
+function onDragOver(e: DragEvent) {
+  e.preventDefault();
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = "copy";
+  }
+  isDragging.value = true;
+}
+
+function onDragLeave() {
+  isDragging.value = false;
+}
+
+async function onDrop(e: DragEvent) {
+  e.preventDefault();
+  isDragging.value = false;
+
+  if (!e.dataTransfer?.files.length) return;
+  const files = Array.from(e.dataTransfer.files);
+
+  for (const file of files) {
+    if (!isNewNote.value && editor.noteId) {
+      await handleFileUpload(file, editor.noteId);
+    } else if (isNewNote.value) {
+      // 新笔记先保存再上传
+      try {
+        const savedId = await editor.save();
+        router.replace(`/notes/${savedId}`);
+        await handleFileUpload(file, savedId);
+      } catch {
+        // 保存失败则跳过上传
+      }
+    }
+  }
+}
+
+// ── Paste 上传 ──────────────────────────────────────────────────────
+
+async function onPaste(e: ClipboardEvent) {
+  if (!e.clipboardData?.files.length) return;
+  const file = e.clipboardData.files[0];
+
+  // 仅处理图片粘贴
+  if (!file.type.startsWith("image/")) return;
+
+  e.preventDefault();
+
+  if (!isNewNote.value && editor.noteId) {
+    const attachment = await attachmentsStore.uploadFile(file, editor.noteId);
+    if (attachment) {
+      insertAttachmentMarkdown(attachment);
+    }
+  } else if (isNewNote.value) {
+    try {
+      const savedId = await editor.save();
+      router.replace(`/notes/${savedId}`);
+      const attachment = await attachmentsStore.uploadFile(file, savedId);
+      if (attachment) {
+        insertAttachmentMarkdown(attachment);
+      }
+    } catch {
+      // 保存失败
+    }
+  }
+}
+
+async function handleFileUpload(file: File, noteId: string) {
+  if (file.type.startsWith("image/")) {
+    const attachment = await attachmentsStore.uploadFile(file, noteId);
+    if (attachment) {
+      insertAttachmentMarkdown(attachment);
+    }
+  } else {
+    await attachmentsStore.uploadFile(file, noteId);
+  }
+}
+
+function insertAttachmentMarkdown(attachment: { original_name: string; id: string }) {
+  const textarea = document.querySelector(".editor-textarea") as HTMLTextAreaElement;
+  if (!textarea) return;
+
+  const url = attachmentsStore.getDownloadUrl(attachment.id);
+  const md = `![${attachment.original_name}](${url})\n`;
+  const start = textarea.selectionStart;
+  textarea.setRangeText(md, start, start, "end");
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  editor.markDirty();
 }
 
 // ── Actions ────────────────────────────────────────────────────────
@@ -370,13 +465,23 @@ function insertMarkdown(syntax: string) {
       </div>
 
       <!-- Editor / Preview area -->
-      <div class="editor-body">
+      <div
+        class="editor-body"
+        :class="{ 'editor-body--dragover': isDragging }"
+        @dragover.prevent="onDragOver"
+        @dragleave="onDragLeave"
+        @drop="onDrop"
+      >
+        <div v-if="isDragging" class="drop-overlay">
+          <span class="drop-text">释放以上传文件</span>
+        </div>
         <textarea
           v-if="!isPreview"
           :value="editor.content"
           class="editor-textarea"
           placeholder="Start writing in Markdown..."
           @input="onContentInput"
+          @paste="onPaste"
         />
         <MarkdownPreview v-else :content="editor.content" />
         </div>
@@ -397,6 +502,9 @@ function insertMarkdown(syntax: string) {
             :disabled="isPreview"
             @update:model-value="editor.setCategory($event)"
           />
+        </div>
+        <div class="panel-section" v-if="!isNewNote">
+          <AttachmentList />
         </div>
       </aside>
       </div><!-- .editor-layout -->
@@ -720,5 +828,29 @@ function insertMarkdown(syntax: string) {
 
 .editor-textarea::placeholder {
   color: var(--text-muted);
+}
+
+/* ─── Drop overlay ─── */
+.editor-body--dragover {
+  position: relative;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--accent-rgb, 0.08), 0.05);
+  border: 2px dashed var(--accent, #b8860b);
+  border-radius: var(--radius-md, 8px);
+  pointer-events: none;
+}
+
+.drop-text {
+  font-size: var(--fs-xl, 18px);
+  font-weight: 600;
+  color: var(--accent, #b8860b);
 }
 </style>
