@@ -156,22 +156,23 @@ function insertMarkdown(syntax: string) {
 </script>
 
 <template>
-  <div class="daily-page">
-    <div class="daily-layout">
-      <!-- Left sidebar: Date Navigator -->
-      <aside class="daily-sidebar">
+  <div class="max-w-[var(--content-max)] mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <!-- responsive: mobile 垂直堆叠，tablet+ 水平并排 -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:gap-6 sm:items-start">
+      <!-- Left sidebar: Date Navigator（mobile 全宽，tablet+ 240px） -->
+      <aside class="w-full sm:w-60 sm:flex-shrink-0 sm:sticky sm:top-6">
         <DateNavigator :date="pageDate" />
       </aside>
 
       <!-- Main content -->
-      <div class="daily-main">
-        <!-- Header -->
-        <header class="daily-header">
-          <h1 class="daily-title">{{ store.formattedDate }}</h1>
-          <div class="daily-header-actions">
+      <div class="flex-1 min-w-0 bg-bg-card rounded-lg shadow-md p-5 sm:p-8 lg:p-10 min-h-[calc(100vh-140px)]">
+        <!-- Header（responsive: mobile 换行） -->
+        <header class="flex items-center justify-between mb-5 flex-wrap gap-2">
+          <h1 class="text-2xl sm:text-3xl font-700 text-text-primary">{{ store.formattedDate }}</h1>
+          <div class="flex items-center gap-2.5">
             <template v-if="isPreview">
-              <span v-if="!canEdit" class="readonly-badge">只读</span>
-              <button v-if="canEdit" class="btn-edit" @click="enterEditMode">
+              <span v-if="!canEdit" class="text-xs text-text-muted px-3 py-1 bg-bg-hover rounded-full">只读</span>
+              <button v-if="canEdit" class="btn-new" @click="enterEditMode">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -180,6 +181,7 @@ function insertMarkdown(syntax: string) {
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   aria-hidden="true"
+                  class="w-4 h-4"
                 >
                   <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                   <path d="m15 5 4 4" />
@@ -188,11 +190,11 @@ function insertMarkdown(syntax: string) {
               </button>
             </template>
             <template v-else>
-              <span v-if="store.isDirty && !store.isSaving" class="dirty-indicator">
+              <span v-if="store.isDirty && !store.isSaving" class="text-xs text-text-muted italic">
                 未保存
               </span>
               <button
-                class="btn-save"
+                class="btn-primary text-sm"
                 :disabled="store.isSaving"
                 @click="handleSave"
               >
@@ -215,38 +217,38 @@ function insertMarkdown(syntax: string) {
         />
 
         <!-- AI Summary placeholder -->
-        <div class="ai-summary-placeholder" v-if="isPreview">
-          <span class="ai-placeholder-icon">✨</span>
-          <span class="ai-placeholder-text">AI 摘要将在 Phase 8 上线后可用</span>
+        <div v-if="isPreview" class="flex items-center gap-1.5 px-3 py-2 mb-4 bg-bg-secondary rounded-md border-1 border-dashed border-border-default">
+          <span class="text-sm">✨</span>
+          <span class="text-xs text-text-muted">AI 摘要将在 Phase 8 上线后可用</span>
         </div>
 
         <!-- Loading -->
-        <div v-if="store.isLoading" class="daily-loading">
+        <div v-if="store.isLoading" class="flex items-center justify-center min-h-50 text-text-muted">
           <p>加载中...</p>
         </div>
 
         <!-- Content -->
         <template v-else>
           <!-- Edit mode toolbar -->
-          <div v-if="!isPreview" class="daily-toolbar">
-            <div class="toolbar-group">
+          <div v-if="!isPreview" class="flex items-center justify-between pb-3 mb-3 border-b-1 border-border-subtle">
+            <div class="flex items-center gap-0.5">
               <button
                 v-for="btn in dailyToolbarButtons"
                 :key="btn.syntax"
-                class="toolbar-btn"
+                class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 bg-transparent text-text-secondary border-none rounded-sm text-xs font-600 cursor-pointer hover:bg-bg-hover hover:text-text-primary"
                 type="button"
                 @click="insertMarkdown(btn.syntax)"
               >
                 {{ btn.label }}
               </button>
             </div>
-            <button class="toggle-preview-btn" type="button" @click="isPreview = !isPreview">
+            <button class="px-3 py-1.25 bg-transparent text-text-secondary border-1 border-border-subtle rounded-sm text-sm cursor-pointer" type="button" @click="isPreview = !isPreview">
               预览
             </button>
           </div>
 
           <!-- Edit mode -->
-          <div v-if="!isPreview" class="daily-editor-body">
+          <div v-if="!isPreview" class="flex-1">
             <textarea
               :value="editContent"
               class="daily-textarea"
@@ -256,12 +258,12 @@ function insertMarkdown(syntax: string) {
           </div>
 
           <!-- Preview mode -->
-          <div v-else class="daily-preview-body">
+          <div v-else class="min-h-50">
             <MarkdownPreview v-if="store.currentNote?.content" :content="store.currentNote.content" />
-            <div v-else class="daily-empty">
-              <span class="empty-icon">📝</span>
-              <p class="empty-text">{{ canEdit ? '今天还没有笔记' : '此日期无笔记' }}</p>
-              <button v-if="canEdit" class="btn-start-writing" @click="enterEditMode">
+            <div v-else class="flex flex-col items-center justify-center py-12 gap-3">
+              <span class="text-4xl opacity-40">📝</span>
+              <p class="text-md text-text-muted">{{ canEdit ? '今天还没有笔记' : '此日期无笔记' }}</p>
+              <button v-if="canEdit" class="btn-primary" @click="enterEditMode">
                 开始写作
               </button>
             </div>
@@ -273,181 +275,7 @@ function insertMarkdown(syntax: string) {
 </template>
 
 <style scoped>
-.daily-page {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 24px 32px 48px;
-}
-
-.daily-layout {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-/* ── Sidebar ── */
-.daily-sidebar {
-  width: 240px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 24px;
-}
-
-/* ── Main ── */
-.daily-main {
-  flex: 1;
-  min-width: 0;
-  background: var(--card-bg);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--card-shadow);
-  border: var(--card-border);
-  padding: 32px 40px;
-  min-height: calc(100vh - 140px);
-}
-
-/* ── Header ── */
-.daily-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.daily-title {
-  font-size: var(--fs-3xl, 24px);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.daily-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.dirty-indicator {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  font-style: italic;
-}
-
-.readonly-badge {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  padding: 4px 12px;
-  background: var(--bg-hover);
-  border-radius: var(--radius-full);
-}
-
-.btn-edit,
-.btn-save {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 16px;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.btn-edit svg {
-  width: 15px;
-  height: 15px;
-}
-
-.btn-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ── AI placeholder ── */
-.ai-summary-placeholder {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: var(--bg-secondary);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-default);
-}
-
-.ai-placeholder-icon {
-  font-size: 14px;
-}
-
-.ai-placeholder-text {
-  font-size: var(--fs-xs, 12px);
-  color: var(--text-muted);
-}
-
-/* ── Loading ── */
-.daily-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  color: var(--text-muted);
-}
-
-/* ── Toolbar ── */
-.daily-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.toolbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.toolbar-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.toggle-preview-btn {
-  padding: 5px 12px;
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-/* ── Editor body ── */
-.daily-editor-body {
-  flex: 1;
-}
-
+/* ─── 编辑器 textarea（含 ::placeholder 伪元素，不适合原子类） ─── */
 .daily-textarea {
   display: block;
   width: 100%;
@@ -465,42 +293,5 @@ function insertMarkdown(syntax: string) {
 
 .daily-textarea::placeholder {
   color: var(--text-muted);
-}
-
-/* ── Preview body ── */
-.daily-preview-body {
-  min-height: 200px;
-}
-
-/* ── Empty ── */
-.daily-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 0;
-  gap: 12px;
-}
-
-.empty-icon {
-  font-size: 36px;
-  opacity: 0.4;
-}
-
-.empty-text {
-  font-size: var(--fs-md, 15px);
-  color: var(--text-muted);
-}
-
-.btn-start-writing {
-  padding: 8px 20px;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
 }
 </style>

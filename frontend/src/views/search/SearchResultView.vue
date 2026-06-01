@@ -32,37 +32,35 @@ function onPageChange(p: number) {
 </script>
 
 <template>
-  <div class="search-results-view">
+  <div class="max-w-240px mx-auto px-10 py-8">
     <!-- 页面标题 -->
-    <header class="search-header">
-      <h1 class="search-title">
-        搜索结果：<span class="search-query">"{{ searchStore.query }}"</span>
+    <header class="mb-6">
+      <h1 class="text-xl font-700 text-text-primary">
+        搜索结果：<span class="text-accent">"{{ searchStore.query }}"</span>
       </h1>
-      <span v-if="searchStore.total > 0" class="search-count">
+      <span v-if="searchStore.total > 0" class="block mt-1 text-sm text-text-muted">
         共 {{ searchStore.total }} 条结果
       </span>
     </header>
 
     <!-- 加载中 -->
-    <div v-if="searchStore.loading" class="search-loading">
-      <div class="skeleton-grid">
-        <div v-for="i in 4" :key="i" class="skeleton-card" />
-      </div>
+    <div v-if="searchStore.loading" class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
+      <div v-for="i in 4" :key="i" class="h-40 bg-bg-hover rounded-lg skeleton-pulse" />
     </div>
 
     <!-- 空结果 -->
-    <div v-else-if="searchStore.isEmpty" class="search-empty">
-      <div class="empty-icon">🔍</div>
-      <p class="empty-text">未找到与 "{{ searchStore.query }}" 相关的笔记</p>
+    <div v-else-if="searchStore.isEmpty" class="text-center py-16">
+      <div class="text-5xl mb-3">🔍</div>
+      <p class="text-text-muted text-base">未找到与 "{{ searchStore.query }}" 相关的笔记</p>
     </div>
 
     <!-- 错误 -->
-    <div v-else-if="searchStore.error" class="search-error">
+    <div v-else-if="searchStore.error" class="text-center py-16 text-error">
       <p>{{ searchStore.error }}</p>
     </div>
 
     <!-- 搜索结果 -->
-    <div v-else class="search-grid">
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
       <NoteCard
         v-for="note in searchStore.results"
         :key="note.id"
@@ -71,7 +69,7 @@ function onPageChange(p: number) {
     </div>
 
     <!-- 分页 -->
-    <div v-if="searchStore.total > searchStore.pageSize" class="search-pagination">
+    <div v-if="searchStore.total > searchStore.pageSize" class="flex items-center justify-center gap-4 mt-8">
       <button
         :disabled="searchStore.page <= 1"
         class="pagination-btn"
@@ -79,7 +77,7 @@ function onPageChange(p: number) {
       >
         上一页
       </button>
-      <span class="pagination-info">
+      <span class="text-sm text-text-secondary">
         {{ searchStore.page }} / {{ Math.ceil(searchStore.total / searchStore.pageSize) }}
       </span>
       <button
@@ -94,85 +92,6 @@ function onPageChange(p: number) {
 </template>
 
 <style scoped>
-.search-results-view {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px 40px;
-}
-
-.search-header {
-  margin-bottom: 24px;
-}
-
-.search-title {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.search-query {
-  color: var(--accent);
-}
-
-.search-count {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  margin-top: 4px;
-  display: block;
-}
-
-.search-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-}
-
-.search-empty,
-.search-error {
-  text-align: center;
-  padding: 64px 0;
-}
-
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 12px;
-}
-
-.empty-text {
-  color: var(--text-muted);
-  font-size: var(--fs-base);
-}
-
-.search-error {
-  color: var(--danger);
-}
-
-.skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-}
-
-.skeleton-card {
-  height: 160px;
-  background: var(--bg-hover);
-  border-radius: var(--radius-md);
-  animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
-}
-
-.search-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 32px;
-}
-
 .pagination-btn {
   padding: 8px 16px;
   border: 1px solid var(--border-subtle);
@@ -194,8 +113,12 @@ function onPageChange(p: number) {
   cursor: not-allowed;
 }
 
-.pagination-info {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
+.skeleton-pulse {
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
 }
 </style>

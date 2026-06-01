@@ -65,10 +65,10 @@ function goToNew() {
 </script>
 
 <template>
-  <div class="list-page">
+  <div class="max-w-[var(--content-max)] mx-auto p-6">
     <!-- Header + Toolbar -->
-    <header class="list-header">
-      <h1 class="list-title">Notes</h1>
+    <header class="flex items-center justify-between mb-5">
+      <h1 class="text-4xl font-700 text-text-primary tracking-tight line-height-tight">Notes</h1>
       <button class="btn-new" @click="goToNew">
         <svg
           viewBox="0 0 24 24"
@@ -77,6 +77,7 @@ function goToNew() {
           stroke-width="2"
           stroke-linecap="round"
           aria-hidden="true"
+          class="w-4 h-4"
         >
           <path d="M12 5v14M5 12h14" />
         </svg>
@@ -84,20 +85,18 @@ function goToNew() {
       </button>
     </header>
 
-    <div class="list-toolbar">
-      <div class="list-toolbar__left">
+    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+      <div class="flex items-center gap-2">
         <!-- Filter: All / Pinned -->
         <div class="filter-group">
           <button
-            class="filter-btn"
-            :class="{ 'filter-btn--active': store.pinned === 'all' }"
+            :class="store.pinned === 'all' ? 'filter-btn-active' : 'filter-btn'"
             @click="store.setPinnedFilter('all')"
           >
             All
           </button>
           <button
-            class="filter-btn"
-            :class="{ 'filter-btn--active': store.pinned === 'pinned' }"
+            :class="store.pinned === 'pinned' ? 'filter-btn-active' : 'filter-btn'"
             @click="store.setPinnedFilter('pinned')"
           >
             Pinned
@@ -106,7 +105,7 @@ function goToNew() {
 
         <!-- Tag filter dropdown -->
         <select
-          class="sort-select"
+          class="select-base"
           :value="store.tagId || ''"
           @change="store.setTagFilter(($event.target as HTMLSelectElement).value || null)"
         >
@@ -118,7 +117,7 @@ function goToNew() {
 
         <!-- Category filter dropdown -->
         <select
-          class="sort-select"
+          class="select-base"
           :value="store.categoryId || ''"
           @change="store.setCategoryFilter(($event.target as HTMLSelectElement).value || null)"
         >
@@ -134,7 +133,7 @@ function goToNew() {
 
       <!-- Sort dropdown -->
       <select
-        class="sort-select"
+        class="select-base"
         :value="store.sort"
         @change="store.setSort(($event.target as HTMLSelectElement).value)"
       >
@@ -147,14 +146,14 @@ function goToNew() {
     </div>
 
     <!-- Active filter indicators -->
-    <div v-if="hasActiveFilter" class="active-filters">
-      <div v-if="activeTagName" class="active-filter">
+    <div v-if="hasActiveFilter" class="flex flex-wrap gap-1.5 mb-4">
+      <div v-if="activeTagName" class="flex items-center gap-1.5 px-2.5 py-1 bg-bg-hover rounded-sm text-xs text-text-secondary">
         <span>Tag: <strong>{{ activeTagName }}</strong></span>
-        <button class="clear-filter-btn" @click="store.clearTagFilter()">✕</button>
+        <button class="px-2 py-0.5 bg-transparent border-1 border-border-default rounded-xs text-text-muted text-xs cursor-pointer hover:border-text-muted hover:text-text-primary" @click="store.clearTagFilter()">✕</button>
       </div>
-      <div v-if="activeCategoryName" class="active-filter">
+      <div v-if="activeCategoryName" class="flex items-center gap-1.5 px-2.5 py-1 bg-bg-hover rounded-sm text-xs text-text-secondary">
         <span>Category: <strong>{{ activeCategoryName }}</strong></span>
-        <button class="clear-filter-btn" @click="store.clearCategoryFilter()">✕</button>
+        <button class="px-2 py-0.5 bg-transparent border-1 border-border-default rounded-xs text-text-muted text-xs cursor-pointer hover:border-text-muted hover:text-text-primary" @click="store.clearCategoryFilter()">✕</button>
       </div>
     </div>
 
@@ -171,8 +170,8 @@ function goToNew() {
       action-path="/notes?new=1"
     />
 
-    <!-- Card grid -->
-    <div v-else class="note-grid">
+    <!-- Card grid（UnoCSS 响应式变体替代 @media） -->
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <NoteCard v-for="note in store.notes" :key="note.id" :note="note" />
     </div>
 
@@ -186,195 +185,3 @@ function goToNew() {
     />
   </div>
 </template>
-
-<style scoped>
-.list-page {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 24px;
-}
-
-/* ─── Header ─── */
-.list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.list-title {
-  font-size: var(--fs-4xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-  line-height: var(--lh-tight);
-}
-
-.btn-new {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: var(--accent);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background var(--transition-base);
-}
-
-.btn-new:hover {
-  background: var(--accent-hover);
-}
-
-.btn-new svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* ─── Toolbar ─── */
-.list-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.list-toolbar__left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* ─── Active filter indicators ─── */
-.active-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.active-filter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background: var(--bg-hover);
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-}
-
-.clear-filter-btn {
-  padding: 2px 8px;
-  background: transparent;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.clear-filter-btn:hover {
-  border-color: var(--text-muted);
-  color: var(--text-primary);
-}
-
-.filter-group {
-  display: flex;
-  gap: 2px;
-  background: var(--bg-hover);
-  border-radius: var(--radius-sm);
-  padding: 3px;
-}
-
-.filter-btn {
-  padding: 5px 14px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  font-family: inherit;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.filter-btn--active {
-  background: var(--card-bg);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-sm);
-}
-
-.sort-select {
-  padding: 6px 12px;
-  background: var(--input-bg);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  font-family: inherit;
-  cursor: pointer;
-  outline: none;
-}
-
-.sort-select:focus {
-  border-color: var(--accent);
-}
-
-/* ─── Grid ─── */
-.note-grid {
-  display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 16px;
-}
-
-@media (min-width: 640px) {
-  .note-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .note-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* ─── States ─── */
-.list-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 24px;
-  text-align: center;
-}
-
-.list-state__icon {
-  width: 48px;
-  height: 48px;
-  color: var(--text-muted);
-  margin-bottom: 16px;
-}
-
-.list-state__text {
-  font-size: var(--fs-lg);
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-}
-
-.list-state__hint {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  max-width: 300px;
-}
-</style>
