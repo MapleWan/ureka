@@ -2,7 +2,17 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import auth, api_keys, notes, users, tags, categories, search
+from app.api.v1.endpoints import (
+    auth,
+    api_keys,
+    notes,
+    users,
+    tags,
+    categories,
+    search,
+    attachments,
+    daily,
+)
 
 api_v1_router = APIRouter(prefix="/api/v1")
 
@@ -13,3 +23,5 @@ api_v1_router.include_router(notes.router)
 api_v1_router.include_router(tags.router)
 api_v1_router.include_router(categories.router)
 api_v1_router.include_router(search.router)
+api_v1_router.include_router(attachments.router)
+api_v1_router.include_router(daily.router)

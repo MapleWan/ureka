@@ -16,6 +16,8 @@ from app.schemas.note import (
 )
 from app.services import note_service
 from app.api.v1.endpoints.tags import associate_note_tags, remove_note_tag
+from app.services import attachment_service
+from app.schemas.attachment import AttachmentResponse
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -235,3 +237,24 @@ async def delete_tag_from_note(
 ):
     """Remove a tag association from a note."""
     return await remove_note_tag(note_id, tag_id, current_user, db)
+
+
+@router.get("/{note_id}/attachments")
+async def list_note_attachments(
+    note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """获取笔记关联的附件列表。"""
+    # Verify note ownership
+    await _get_user_note(db, note_id, current_user.id)
+
+    attachments = await attachment_service.list_attachments(
+        db, current_user.id, note_id
+    )
+
+    items = [
+        AttachmentResponse.model_validate(a).model_dump(mode="json")
+        for a in attachments
+    ]
+    return {"code": 0, "message": "ok", "data": items}

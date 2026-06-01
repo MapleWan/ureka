@@ -21,12 +21,15 @@ from app.core.exceptions import (
 from app.core.logging import setup_logging
 from app.database import async_session_factory
 from app.schemas.common import ApiResponse, HealthResponse
+from app.services.file_storage import init_attachments_storage, init_notes_storage
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle."""
     setup_logging()
+    init_notes_storage()
+    init_attachments_storage()
     yield
 
 
