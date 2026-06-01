@@ -2,11 +2,13 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useNotesStore } from "@/stores/notes";
+import { useLanguage } from "@/composables/useLanguage";
 import type { Note } from "@/types";
 
 const props = defineProps<{ note: Note }>();
 const router = useRouter();
 const notesStore = useNotesStore();
+const { t, locale } = useLanguage();
 
 const isDeleting = ref(false);
 
@@ -16,10 +18,10 @@ const formattedDate = computed(() => {
   const diff = now.getTime() - d.getTime();
   const days = Math.floor(diff / 86400000);
 
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+  if (days === 0) return t("date.today");
+  if (days === 1) return t("date.yesterday");
+  if (days < 7) return t("date.daysAgo", { n: days });
+  return d.toLocaleDateString(locale.value === "zh-CN" ? "zh-CN" : "en-US", { month: "short", day: "numeric" });
 });
 
 function openNote() {
@@ -28,7 +30,7 @@ function openNote() {
 
 async function handleDelete(e: MouseEvent) {
   e.stopPropagation();
-  if (!window.confirm("确定要删除这篇笔记吗？")) return;
+  if (!window.confirm(t("note.confirmDelete"))) return;
 
   isDeleting.value = true;
   try {
@@ -61,11 +63,11 @@ async function handleDelete(e: MouseEvent) {
           <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
         </svg>
         <!-- 编辑 -->
-        <button class="card-action-btn" title="编辑" @click.stop="openNote">
+        <button class="card-action-btn" :title="t('common.edit')" @click.stop="openNote">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
         </button>
         <!-- 删除 -->
-        <button class="card-action-btn card-action-btn--danger" title="删除" :disabled="isDeleting" @click="handleDelete">
+        <button class="card-action-btn card-action-btn--danger" :title="t('common.delete')" :disabled="isDeleting" @click="handleDelete">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </button>
       </div>
@@ -91,12 +93,12 @@ async function handleDelete(e: MouseEvent) {
     <div class="flex items-center gap-1 text-xs text-text-muted">
       <span>{{ formattedDate }}</span>
       <span class="text-border-default">·</span>
-      <span>{{ note.word_count }} words</span>
+      <span>{{ note.word_count }} {{ t("note.words") }}</span>
       <template v-if="note.is_indexed">
         <span class="text-border-default">·</span>
-        <span v-if="note.indexing_status === 'indexed'" class="text-11px text-green-600">🧬 已索引</span>
-        <span v-else-if="note.indexing_status === 'pending'" class="text-11px text-amber-600">🧬 索引中</span>
-        <span v-else-if="note.indexing_status === 'failed'" class="text-11px text-red-500 cursor-help" :title="note.indexing_error || '索引生成失败'">🧬 索引失败</span>
+        <span v-if="note.indexing_status === 'indexed'" class="text-11px text-green-600">🧬 {{ t("note.indexed") }}</span>
+        <span v-else-if="note.indexing_status === 'pending'" class="text-11px text-amber-600">🧬 {{ t("note.indexing") }}</span>
+        <span v-else-if="note.indexing_status === 'failed'" class="text-11px text-red-500 cursor-help" :title="note.indexing_error || t('note.indexFailed')">🧬 {{ t("note.indexFailed") }}</span>
       </template>
     </div>
   </article>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useTagsStore } from "@/stores/tags";
+import { useLanguage } from "@/composables/useLanguage";
 
 const props = defineProps<{
   modelValue: Array<{ id: string; name: string; color: string }>;
@@ -12,6 +13,7 @@ const emit = defineEmits<{
 }>();
 
 const tagsStore = useTagsStore();
+const { t, locale } = useLanguage();
 const showDropdown = ref(false);
 const searchQuery = ref("");
 
@@ -48,14 +50,14 @@ function removeTag(tagId: string) {
 
 <template>
   <div class="tag-selector">
-    <label class="selector-label">Tags</label>
+    <label class="selector-label">{{ t("tag.title") }}</label>
     <div
       class="tag-selector__input"
       :class="{ 'tag-selector__input--disabled': disabled }"
       @click="!disabled && (showDropdown = !showDropdown)"
     >
       <div v-if="modelValue.length === 0" class="tag-selector__placeholder">
-        {{ disabled ? 'No tags' : 'Select tags...' }}
+        {{ disabled ? t("tag.noTags") : (locale === "zh-CN" ? "选择标签…" : "Select tags…") }}
       </div>
       <div v-else class="tag-selector__pills">
         <span
@@ -76,7 +78,7 @@ function removeTag(tagId: string) {
       <input
         v-model="searchQuery"
         class="tag-selector__search"
-        placeholder="Search tags..."
+        :placeholder="locale === 'zh-CN' ? '搜索标签…' : 'Search tags…'"
         @click.stop
       />
       <div class="tag-selector__list">

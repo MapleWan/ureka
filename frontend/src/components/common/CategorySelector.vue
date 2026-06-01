@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useCategoriesStore } from "@/stores/categories";
+import { useLanguage } from "@/composables/useLanguage";
 
 const props = defineProps<{
   modelValue: string | null;
@@ -12,6 +13,7 @@ const emit = defineEmits<{
 }>();
 
 const categoriesStore = useCategoriesStore();
+const { t, locale } = useLanguage();
 const showDropdown = ref(false);
 
 onMounted(() => {
@@ -61,14 +63,14 @@ function select(id: string | null) {
 
 <template>
   <div class="cat-selector">
-    <label class="selector-label">Category</label>
+    <label class="selector-label">{{ t("category.title") }}</label>
     <div
       class="cat-selector__input"
       :class="{ 'cat-selector__input--disabled': disabled }"
       @click="!disabled && (showDropdown = !showDropdown)"
     >
       <span v-if="selectedLabel" class="cat-selector__value">{{ selectedLabel }}</span>
-      <span v-else class="cat-selector__placeholder">{{ disabled ? 'No category' : 'Select category...' }}</span>
+      <span v-else class="cat-selector__placeholder">{{ disabled ? (locale === 'zh-CN' ? '无分类' : 'No category') : (locale === 'zh-CN' ? '选择分类…' : 'Select category…') }}</span>
       <span v-if="!disabled" class="cat-selector__arrow" :class="{ 'cat-selector__arrow--open': showDropdown }">▾</span>
     </div>
 
