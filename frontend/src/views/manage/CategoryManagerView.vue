@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useCategoriesStore } from "@/stores/categories";
+import { useLanguage } from "@/composables/useLanguage";
 import EmptyState from "@/components/common/EmptyState.vue";
 import SkeletonCard from "@/components/common/SkeletonCard.vue";
 
 const categoriesStore = useCategoriesStore();
+const { t, locale } = useLanguage();
 
 const showCreateModal = ref(false);
 const editingCategory = ref<{ id: string; name: string; parent_id: string | null } | null>(null);
@@ -41,7 +43,7 @@ function closeModal() {
 async function handleSubmit() {
   formError.value = "";
   if (!formName.value.trim()) {
-    formError.value = "Category name is required";
+    formError.value = locale.value === "zh-CN" ? "分类名称不能为空" : "Category name is required";
     return;
   }
   try {
@@ -55,7 +57,7 @@ async function handleSubmit() {
     }
     closeModal();
   } catch (e: any) {
-    formError.value = e.message || "Failed to save category";
+    formError.value = e.message || (locale.value === "zh-CN" ? "保存分类失败" : "Failed to save category");
   }
 }
 
@@ -90,10 +92,10 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
   <div class="max-w-[var(--content-max)] mx-auto p-6">
     <header class="flex items-start justify-between mb-6">
       <div>
-        <h1 class="text-4xl font-700 text-text-primary tracking-tight mb-1">Categories</h1>
-        <p class="text-sm text-text-muted">Organize notes with hierarchical categories</p>
+        <h1 class="text-4xl font-700 text-text-primary tracking-tight mb-1">{{ t("category.title") }}</h1>
+        <p class="text-sm text-text-muted">{{ t("category.manageDesc") }}</p>
       </div>
-      <button class="btn-primary" @click="openCreate(null)">+ New Category</button>
+      <button class="btn-primary" @click="openCreate(null)">+ {{ t("category.newCategory") }}</button>
     </header>
 
     <SkeletonCard v-if="categoriesStore.loading && categoriesStore.categories.length === 0" :count="3" />
@@ -101,9 +103,9 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
     <EmptyState
       v-else-if="categoriesStore.categories.length === 0"
       icon="📂"
-      title="No categories yet"
-      description="Create categories to organize your notes into a tree structure."
-      action-label="Create Category"
+      :title="t('category.noCategories')"
+      :description="t('category.noCatDesc')"
+      :action-label="t('category.createCategory')"
       @action="openCreate(null)"
     />
 
@@ -113,13 +115,13 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
           <div class="flex items-center gap-2 flex-1">
             <span class="text-sm font-500 text-text-primary"><span class="text-sm">📁</span> {{ cat.name }}</span>
             <span v-if="cat.children?.length" class="text-xs text-text-muted">
-              {{ cat.children.length }} subcategories
+              {{ t("category.subcategoryCount", { n: cat.children.length }) }}
             </span>
           </div>
           <div class="flex gap-1">
-            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Add subcategory" @click="openCreate(cat.id)">➕</button>
-            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Edit" @click="openEdit(cat)">✏️</button>
-            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Delete" @click="deleteConfirmId = cat.id">🗑️</button>
+            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('category.addSub')" @click="openCreate(cat.id)">➕</button>
+            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.edit')" @click="openEdit(cat)">✏️</button>
+            <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.delete')" @click="deleteConfirmId = cat.id">🗑️</button>
           </div>
         </div>
         <template v-if="cat.children?.length">
@@ -128,9 +130,9 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
               <span class="text-sm font-500 text-text-primary"><span class="text-sm">📂</span> {{ child.name }}</span>
             </div>
             <div class="flex gap-1">
-              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Add subcategory" @click="openCreate(child.id)">➕</button>
-              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Edit" @click="openEdit(child)">✏️</button>
-              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Delete" @click="deleteConfirmId = child.id">🗑️</button>
+              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('category.addSub')" @click="openCreate(child.id)">➕</button>
+              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.edit')" @click="openEdit(child)">✏️</button>
+              <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.delete')" @click="deleteConfirmId = child.id">🗑️</button>
             </div>
           </div>
           <template v-for="child in cat.children" :key="'deep-' + child.id">
@@ -139,8 +141,8 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
                 <span class="text-sm font-500 text-text-primary"><span class="text-sm">📄</span> {{ grandchild.name }}</span>
               </div>
               <div class="flex gap-1">
-                <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Edit" @click="openEdit(grandchild)">✏️</button>
-                <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" title="Delete" @click="deleteConfirmId = grandchild.id">🗑️</button>
+                <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.edit')" @click="openEdit(grandchild)">✏️</button>
+                <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-active transition-fast" :title="t('common.delete')" @click="deleteConfirmId = grandchild.id">🗑️</button>
               </div>
             </div>
           </template>
@@ -151,11 +153,11 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
     <!-- Modal: Create/Edit -->
     <div v-if="showCreateModal" class="modal-overlay" @click.self="closeModal">
       <div class="modal-card">
-        <h2 class="text-xl font-700 text-text-primary mb-4">{{ editingCategory ? 'Edit Category' : 'New Category' }}</h2>
+        <h2 class="text-xl font-700 text-text-primary mb-4">{{ editingCategory ? t('category.editCategory') : t('category.newCategory') }}</h2>
         <div class="flex flex-col gap-2 mb-5">
-          <label class="text-xs font-600 text-text-secondary mt-1">Name</label>
-          <input v-model="formName" class="input-base" placeholder="Category name" @keyup.enter="handleSubmit" />
-          <label class="text-xs font-600 text-text-secondary mt-1">Parent Category</label>
+          <label class="text-xs font-600 text-text-secondary mt-1">{{ t("category.name") }}</label>
+          <input v-model="formName" class="input-base" :placeholder="t('category.placeholderName')" @keyup.enter="handleSubmit" />
+          <label class="text-xs font-600 text-text-secondary mt-1">{{ t("category.parent") }}</label>
           <select v-model="formParentId" class="select-base">
             <option v-for="opt in getFlatOptions(editingCategory?.id)" :key="opt.id" :value="opt.id || null">
               {{ opt.label }}
@@ -164,8 +166,8 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
           <p v-if="formError" class="text-xs text-error">{{ formError }}</p>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="btn-secondary" @click="closeModal">Cancel</button>
-          <button class="btn-primary" @click="handleSubmit">{{ editingCategory ? 'Save' : 'Create' }}</button>
+          <button class="btn-secondary" @click="closeModal">{{ t("common.cancel") }}</button>
+          <button class="btn-primary" @click="handleSubmit">{{ editingCategory ? t("common.save") : t("common.create") }}</button>
         </div>
       </div>
     </div>

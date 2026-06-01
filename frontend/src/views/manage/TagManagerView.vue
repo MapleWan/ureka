@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useTagsStore } from "@/stores/tags";
+import { useLanguage } from "@/composables/useLanguage";
 import EmptyState from "@/components/common/EmptyState.vue";
 import SkeletonCard from "@/components/common/SkeletonCard.vue";
 
 const tagsStore = useTagsStore();
+const { t, locale } = useLanguage();
 
 const showCreateModal = ref(false);
 const editingTag = ref<{ id: string; name: string; color: string; description?: string } | null>(null);
@@ -49,7 +51,7 @@ function closeModal() {
 async function handleSubmit() {
   formError.value = "";
   if (!formName.value.trim()) {
-    formError.value = "Tag name is required";
+    formError.value = locale.value === "zh-CN" ? "标签名称不能为空" : "Tag name is required";
     return;
   }
   try {
@@ -64,7 +66,7 @@ async function handleSubmit() {
     }
     closeModal();
   } catch (e: any) {
-    formError.value = e.message || "Failed to save tag";
+    formError.value = e.message || (locale.value === "zh-CN" ? "保存标签失败" : "Failed to save tag");
   }
 }
 
@@ -84,10 +86,10 @@ async function handleDelete() {
   <div class="max-w-[var(--content-max)] mx-auto p-6">
     <header class="flex items-start justify-between mb-6">
       <div>
-        <h1 class="text-4xl font-700 text-text-primary tracking-tight mb-1">Tags</h1>
-        <p class="text-sm text-text-muted">Manage your tags and their colors</p>
+        <h1 class="text-4xl font-700 text-text-primary tracking-tight mb-1">{{ t("tag.title") }}</h1>
+        <p class="text-sm text-text-muted">{{ t("tag.manageDesc") }}</p>
       </div>
-      <button class="btn-primary" @click="openCreate">+ New Tag</button>
+      <button class="btn-primary" @click="openCreate">+ {{ t("tag.newTag") }}</button>
     </header>
 
     <SkeletonCard v-if="tagsStore.loading && tagsStore.tags.length === 0" :count="3" />
@@ -95,9 +97,9 @@ async function handleDelete() {
     <EmptyState
       v-else-if="tagsStore.tags.length === 0"
       icon="🏷️"
-      title="No tags yet"
-      description="Create tags to organize your notes."
-      action-label="Create Tag"
+      :title="t('tag.noTags')"
+      :description="t('tag.noTagsDesc')"
+      :action-label="t('tag.createTag')"
       @action="openCreate"
     />
 
@@ -106,12 +108,12 @@ async function handleDelete() {
         <div class="w-3.5 h-3.5 rounded-full flex-shrink-0" :style="{ background: tag.color }"></div>
         <div class="flex-1 flex flex-col">
           <span class="text-sm font-600 text-text-primary">{{ tag.name }}</span>
-          <span class="text-xs text-text-muted">{{ tag.note_count ?? 0 }} notes</span>
+          <span class="text-xs text-text-muted">{{ t("tag.noteCount", { n: tag.note_count ?? 0 }) }}</span>
           <span v-if="tag.description" class="text-xs text-text-muted mt-0.5">{{ tag.description }}</span>
         </div>
         <div class="flex gap-1">
-          <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-hover transition-fast" title="Edit" @click="openEdit(tag)">✏️</button>
-          <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-hover transition-fast" title="Delete" @click="confirmDelete(tag.id)">🗑️</button>
+          <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-hover transition-fast" :title="t('common.edit')" @click="openEdit(tag)">✏️</button>
+          <button class="bg-transparent border-none cursor-pointer text-sm p-1 rounded-xs hover:bg-bg-hover transition-fast" :title="t('common.delete')" @click="confirmDelete(tag.id)">🗑️</button>
         </div>
       </div>
     </div>
@@ -119,12 +121,12 @@ async function handleDelete() {
     <!-- Create/Edit Modal -->
     <div v-if="showCreateModal" class="modal-overlay" @click.self="closeModal">
       <div class="modal-card">
-        <h2 class="text-xl font-700 text-text-primary mb-4">{{ editingTag ? 'Edit Tag' : 'New Tag' }}</h2>
+        <h2 class="text-xl font-700 text-text-primary mb-4">{{ editingTag ? t('tag.editTag') : t('tag.newTag') }}</h2>
         <div class="flex flex-col gap-2 mb-5">
-          <label class="text-xs font-600 text-text-secondary mt-1">Name</label>
-          <input v-model="formName" class="input-base" placeholder="Tag name" @keyup.enter="handleSubmit" />
+          <label class="text-xs font-600 text-text-secondary mt-1">{{ t("tag.name") }}</label>
+          <input v-model="formName" class="input-base" :placeholder="t('tag.placeholderName')" @keyup.enter="handleSubmit" />
 
-          <label class="text-xs font-600 text-text-secondary mt-1">Color</label>
+          <label class="text-xs font-600 text-text-secondary mt-1">{{ t("tag.color") }}</label>
           <div class="flex gap-1.5 flex-wrap">
             <button
               v-for="c in PRESET_COLORS"
@@ -136,14 +138,14 @@ async function handleDelete() {
             ></button>
           </div>
 
-          <label class="text-xs font-600 text-text-secondary mt-1">Description (optional)</label>
-          <input v-model="formDescription" class="input-base" placeholder="Short description" />
+          <label class="text-xs font-600 text-text-secondary mt-1">{{ t("tag.description") }} ({{ t("tag.optional") }})</label>
+          <input v-model="formDescription" class="input-base" :placeholder="t('tag.placeholderDesc')" />
 
           <p v-if="formError" class="text-xs text-error">{{ formError }}</p>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="btn-secondary" @click="closeModal">Cancel</button>
-          <button class="btn-primary" @click="handleSubmit">{{ editingTag ? 'Save' : 'Create' }}</button>
+          <button class="btn-secondary" @click="closeModal">{{ t("common.cancel") }}</button>
+          <button class="btn-primary" @click="handleSubmit">{{ editingTag ? t("common.save") : t("common.create") }}</button>
         </div>
       </div>
     </div>
@@ -151,11 +153,11 @@ async function handleDelete() {
     <!-- Delete confirm modal -->
     <div v-if="deleteConfirmId" class="modal-overlay" @click.self="deleteConfirmId = null">
       <div class="modal-card w-90">
-        <h2 class="text-xl font-700 text-text-primary mb-4">Delete Tag</h2>
-        <p class="text-sm text-text-secondary mb-4 line-height-relaxed">This will remove the tag from all associated notes. This action cannot be undone.</p>
+        <h2 class="text-xl font-700 text-text-primary mb-4">{{ t("tag.deleteTag") }}</h2>
+        <p class="text-sm text-text-secondary mb-4 line-height-relaxed">{{ t("tag.deleteConfirm") }}</p>
         <div class="flex justify-end gap-2">
-          <button class="btn-secondary" @click="deleteConfirmId = null">Cancel</button>
-          <button class="bg-error text-white rounded-sm px-4 py-2 font-600 text-sm cursor-pointer border-none hover:brightness-110" @click="handleDelete">Delete</button>
+          <button class="btn-secondary" @click="deleteConfirmId = null">{{ t("common.cancel") }}</button>
+          <button class="bg-error text-white rounded-sm px-4 py-2 font-600 text-sm cursor-pointer border-none hover:brightness-110" @click="handleDelete">{{ t("common.delete") }}</button>
         </div>
       </div>
     </div>

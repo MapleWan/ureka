@@ -1,23 +1,25 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useAuthStore } from "@/stores/auth";
+import { useLanguage } from "@/composables/useLanguage";
 import { useToast } from "@/composables/useToast";
 import SkeletonLine from "@/components/common/SkeletonLine.vue";
 import api from "@/utils/api";
 import type { AIProvider } from "@/types";
 
 const auth = useAuthStore();
+const { t, locale, setLocale } = useLanguage();
 const toast = useToast();
 
 type Tab = "profile" | "preferences" | "ai" | "api-keys";
 const activeTab = ref<Tab>("profile");
 
-const tabs: { key: Tab; label: string; icon: string }[] = [
-  { key: "profile", label: "个人资料", icon: "👤" },
-  { key: "preferences", label: "偏好设置", icon: "⚙️" },
-  { key: "ai", label: "AI 配置", icon: "🤖" },
-  { key: "api-keys", label: "API Keys", icon: "🔑" },
-];
+const tabs = computed(() => [
+  { key: "profile" as Tab, label: t("settings.profile"), icon: "👤" },
+  { key: "preferences" as Tab, label: t("settings.preferences"), icon: "⚙️" },
+  { key: "ai" as Tab, label: t("settings.aiConfig"), icon: "🤖" },
+  { key: "api-keys" as Tab, label: t("settings.apiKeys"), icon: "🔑" },
+]);
 
 // ── Profile ────────────────────────────────────────────────────────────────
 
@@ -90,9 +92,10 @@ async function loadPreferences() {
 async function savePreferences() {
   prefsSaving.value = true;
   try {
+    setLocale(prefsForm.value.language as "zh-CN" | "en");
     await api.put("/users/me/preferences", { language: prefsForm.value.language, theme: prefsForm.value.theme, daily_discovery_enabled: prefsForm.value.daily_discovery_enabled });
-    toast.success("偏好已保存");
-  } catch (e: any) { toast.error(e?.message || "保存失败"); }
+    toast.success(t("settings.prefsSaved"));
+  } catch (e: any) { toast.error(e?.message || t("settings.saveFailed")); }
   finally { prefsSaving.value = false; }
 }
 
@@ -173,7 +176,7 @@ onMounted(() => { loadPreferences(); loadAIProviders(); loadApiKeys(); });
 
 <template>
   <div class="settings-page">
-    <header class="page-header"><h1 class="page-title">设置</h1></header>
+    <header class="page-header"><h1 class="page-title">{{ t("settings.title") }}</h1></header>
 
     <div class="settings-layout">
       <nav class="settings-nav">
@@ -186,12 +189,12 @@ onMounted(() => { loadPreferences(); loadAIProviders(); loadApiKeys(); });
 
         <!-- ═══ Profile ═══ -->
         <section v-if="activeTab === 'profile'" class="settings-section">
-          <h2 class="section-title">个人资料</h2>
+          <h2 class="section-title">{{ t("settings.profile") }}</h2>
           <div class="form-group"><label class="form-label">用户名</label><input v-model="profileForm.username" type="text" class="form-input" /></div>
           <div class="form-group"><label class="form-label">邮箱</label><input v-model="profileForm.email" type="email" class="form-input" /></div>
           <button class="form-btn" :disabled="profileSaving" @click="saveProfile">{{ profileSaving ? "保存中..." : "保存" }}</button>
           <hr class="section-divider" />
-          <h3 class="subsection-title">修改密码</h3>
+          <h3 class="subsection-title">{{ t("settings.changePassword") }}</h3>
           <div class="form-group"><label class="form-label">当前密码</label><input v-model="passwordForm.currentPassword" type="password" class="form-input" /></div>
           <div class="form-group"><label class="form-label">新密码</label><input v-model="passwordForm.newPassword" type="password" class="form-input" /></div>
           <div class="form-group"><label class="form-label">确认新密码</label><input v-model="passwordForm.confirmPassword" type="password" class="form-input" /></div>
@@ -200,7 +203,7 @@ onMounted(() => { loadPreferences(); loadAIProviders(); loadApiKeys(); });
 
         <!-- ═══ General Preferences ═══ -->
         <section v-if="activeTab === 'preferences'" class="settings-section">
-          <h2 class="section-title">偏好设置</h2>
+          <h2 class="section-title">{{ t("settings.preferences") }}</h2>
           <template v-if="prefsLoading"><SkeletonLine v-for="i in 4" :key="i" width="60%" /></template>
           <template v-else>
             <div class="form-group"><label class="form-label">主题</label><select v-model="prefsForm.theme" class="form-select"><option v-for="t in themes" :key="t.value" :value="t.value">{{ t.label }}</option></select></div>
@@ -213,12 +216,12 @@ onMounted(() => { loadPreferences(); loadAIProviders(); loadApiKeys(); });
 
         <!-- ═══ AI Config ═══ -->
         <section v-if="activeTab === 'ai'" class="settings-section">
-          <h2 class="section-title">AI 模型配置</h2>
+          <h2 class="section-title">{{ t("settings.aiConfig") }}</h2>
           <p class="section-desc">Chat（对话）和 Embedding（向量化）可分别配置不同的厂商和 API Key。</p>
 
           <!-- ── Chat 配置 ── -->
           <div class="ai-block">
-            <h3 class="subsection-title">💬 对话（Chat）</h3>
+            <h3 class="subsection-title">{{ t("settings.chatSectionTitle") }}</h3>
             <div class="form-group"><label class="form-label">服务商</label><select v-model="chatForm.provider" class="form-select"><option v-for="p in aiProviders" :key="p.name" :value="p.name">{{ p.label }}</option></select></div>
             <div class="form-group"><label class="form-label">API Key</label><input v-model="chatForm.api_key" type="password" class="form-input" :placeholder="`输入 ${aiProviders.find(p => p.name === chatForm.provider)?.label || ''} 的 API Key`" /></div>
             <div class="form-group"><label class="form-label">API 端点（Base URL）</label><input v-model="chatForm.base_url" type="text" class="form-input" :placeholder="defaultUrl(chatForm.provider)" /><span class="form-hint">留空使用：<code>{{ defaultUrl(chatForm.provider) }}</code></span></div>
@@ -230,7 +233,7 @@ onMounted(() => { loadPreferences(); loadAIProviders(); loadApiKeys(); });
 
           <!-- ── Embedding 配置 ── -->
           <div class="ai-block">
-            <h3 class="subsection-title">🧬 向量化（Embedding）</h3>
+            <h3 class="subsection-title">{{ t("settings.embedSectionTitle") }}</h3>
             <p class="section-desc" style="margin-bottom:12px">用于语义搜索和发现引擎。如所选厂商无独立 embedding 模型，可切换到其他厂商。</p>
             <div class="form-group"><label class="form-label">服务商</label><select v-model="embedForm.provider" class="form-select"><option v-for="p in aiProviders" :key="'e-'+p.name" :value="p.name">{{ p.label }}</option></select></div>
             <div class="form-group"><label class="form-label">API Key</label><input v-model="embedForm.api_key" type="password" class="form-input" :placeholder="`输入 ${aiProviders.find(p => p.name === embedForm.provider)?.label || ''} 的 API Key`" /></div>
