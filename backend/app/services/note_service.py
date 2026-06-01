@@ -14,7 +14,7 @@ from app.models.note_tag import NoteTag
 from app.models.tag import Tag
 from app.models.category import Category
 from app.services.file_storage import write_note_file, delete_note_file
-from app.services import tag_service
+from app.services import tag_service, search_service
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +99,14 @@ async def create_note(
     except Exception as e:
         logger.warning("Failed to write note file for %s: %s", note.id, e)
 
+    # 更新全文搜索向量（异步不阻塞主流程）
+    try:
+        await search_service.update_note_search_vector(
+            db, note.id, note.title, note.excerpt, content
+        )
+    except Exception as e:
+        logger.warning("Failed to update search vector for %s: %s", note.id, e)
+
     return note
 
 
@@ -172,6 +180,15 @@ async def update_note(
         write_note_file(user_id, note.id, note.content)
     except Exception as e:
         logger.warning("Failed to update note file for %s: %s", note.id, e)
+
+    # 更新全文搜索向量（标题或内容变更时刷新）
+    if "content" in updates or "title" in updates:
+        try:
+            await search_service.update_note_search_vector(
+                db, note.id, note.title, note.excerpt, note.content
+            )
+        except Exception as e:
+            logger.warning("Failed to update search vector for %s: %s", note.id, e)
 
     return note
 
