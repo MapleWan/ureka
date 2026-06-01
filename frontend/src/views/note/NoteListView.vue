@@ -8,11 +8,13 @@ import NoteCard from "@/components/note/NoteCard.vue";
 import Pagination from "@/components/common/Pagination.vue";
 import SkeletonCard from "@/components/common/SkeletonCard.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import { useLanguage } from "@/composables/useLanguage";
 
 const router = useRouter();
 const store = useNotesStore();
 const tagsStore = useTagsStore();
 const categoriesStore = useCategoriesStore();
+const { t } = useLanguage();
 
 onMounted(() => {
   store.fetchNotes();
@@ -68,20 +70,10 @@ function goToNew() {
   <div class="max-w-[var(--content-max)] mx-auto p-6">
     <!-- Header + Toolbar -->
     <header class="flex items-center justify-between mb-5">
-      <h1 class="text-4xl font-700 text-text-primary tracking-tight line-height-tight">Notes</h1>
+      <h1 class="text-4xl font-700 text-text-primary tracking-tight line-height-tight">{{ t("nav.notes") }}</h1>
       <button class="btn-new" @click="goToNew">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-          class="w-4 h-4"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        New
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="w-4 h-4"><path d="M12 5v14M5 12h14" /></svg>
+        {{ t("common.create") }}
       </button>
     </header>
 
@@ -93,13 +85,13 @@ function goToNew() {
             :class="store.pinned === 'all' ? 'filter-btn-active' : 'filter-btn'"
             @click="store.setPinnedFilter('all')"
           >
-            All
+            {{ t("note.all") }}
           </button>
           <button
             :class="store.pinned === 'pinned' ? 'filter-btn-active' : 'filter-btn'"
             @click="store.setPinnedFilter('pinned')"
           >
-            Pinned
+            {{ t("note.pinned") }}
           </button>
         </div>
 
@@ -109,7 +101,7 @@ function goToNew() {
           :value="store.tagId || ''"
           @change="store.setTagFilter(($event.target as HTMLSelectElement).value || null)"
         >
-          <option value="">All tags</option>
+          <option value="">{{ t("note.allTags") }}</option>
           <option v-for="tag in tagsStore.tags" :key="tag.id" :value="tag.id">
             {{ tag.name }}
           </option>
@@ -121,7 +113,7 @@ function goToNew() {
           :value="store.categoryId || ''"
           @change="store.setCategoryFilter(($event.target as HTMLSelectElement).value || null)"
         >
-          <option value="">All categories</option>
+          <option value="">{{ t("note.allCategories") }}</option>
           <option
             v-for="cat in flatCategories"
             :key="cat.id"
@@ -137,22 +129,22 @@ function goToNew() {
         :value="store.sort"
         @change="store.setSort(($event.target as HTMLSelectElement).value)"
       >
-        <option value="-updated_at">Recently updated</option>
-        <option value="updated_at">Oldest updated</option>
-        <option value="-created_at">Recently created</option>
-        <option value="created_at">Oldest created</option>
-        <option value="title">Title A-Z</option>
+        <option value="-updated_at">{{ t("note.sortRecent") }}</option>
+        <option value="updated_at">{{ t("note.sortOld") }}</option>
+        <option value="-created_at">{{ t("note.sortRecentCreated") }}</option>
+        <option value="created_at">{{ t("note.sortOldCreated") }}</option>
+        <option value="title">{{ t("note.sortTitle") }}</option>
       </select>
     </div>
 
     <!-- Active filter indicators -->
     <div v-if="hasActiveFilter" class="flex flex-wrap gap-1.5 mb-4">
       <div v-if="activeTagName" class="flex items-center gap-1.5 px-2.5 py-1 bg-bg-hover rounded-sm text-xs text-text-secondary">
-        <span>Tag: <strong>{{ activeTagName }}</strong></span>
+        <span>{{ t("note.tagFilter") }}: <strong>{{ activeTagName }}</strong></span>
         <button class="px-2 py-0.5 bg-transparent border-1 border-border-default rounded-xs text-text-muted text-xs cursor-pointer hover:border-text-muted hover:text-text-primary" @click="store.clearTagFilter()">✕</button>
       </div>
       <div v-if="activeCategoryName" class="flex items-center gap-1.5 px-2.5 py-1 bg-bg-hover rounded-sm text-xs text-text-secondary">
-        <span>Category: <strong>{{ activeCategoryName }}</strong></span>
+        <span>{{ t("note.categoryFilter") }}: <strong>{{ activeCategoryName }}</strong></span>
         <button class="px-2 py-0.5 bg-transparent border-1 border-border-default rounded-xs text-text-muted text-xs cursor-pointer hover:border-text-muted hover:text-text-primary" @click="store.clearCategoryFilter()">✕</button>
       </div>
     </div>
@@ -164,10 +156,10 @@ function goToNew() {
     <EmptyState
       v-else-if="!store.loading && store.notes.length === 0"
       icon="📝"
-      title="No notes yet"
-      description="Start capturing your ideas — create your first note to begin building your knowledge base."
-      action-label="Create Note"
-      action-path="/notes?new=1"
+      :title="t('note.noNotes')"
+      :description="t('note.noNotesDesc')"
+      :action-label="t('note.createFirst')"
+      action-path="/notes/new"
     />
 
     <!-- Card grid（UnoCSS 响应式变体替代 @media） -->

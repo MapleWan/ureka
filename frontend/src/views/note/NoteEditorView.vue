@@ -10,8 +10,10 @@ import CategorySelector from "@/components/common/CategorySelector.vue";
 import AttachmentList from "@/components/note/AttachmentList.vue";
 import ResonatePanel from "@/components/discovery/ResonatePanel.vue";
 import { useResponsive } from "@/composables/useResponsive";
+import { useLanguage } from "@/composables/useLanguage";
 
 const route = useRoute();
+const { t, locale } = useLanguage();
 const router = useRouter();
 const editor = useEditorStore();
 const attachmentsStore = useAttachmentsStore();
@@ -229,7 +231,7 @@ const isDeleting = ref(false);
 
 async function handleDelete() {
   if (!editor.noteId || isNewNote.value) return;
-  if (!window.confirm("确定要删除这篇笔记吗？删除后可从回收站恢复。")) return;
+  if (!window.confirm(t("note.confirmDelete"))) return;
 
   isDeleting.value = true;
   try {
@@ -320,7 +322,7 @@ function insertMarkdown(syntax: string) {
     <!-- Error state -->
     <div v-if="error" class="editor-error">
       <p>{{ error }}</p>
-      <button class="btn-back" @click="goBack">← Back to notes</button>
+      <button class="btn-back" @click="goBack">← {{ locale === "zh-CN" ? "返回笔记列表" : "Back to notes" }}</button>
     </div>
 
     <template v-else>
@@ -340,7 +342,7 @@ function insertMarkdown(syntax: string) {
             >
               <path d="m15 18-6-6 6-6" />
             </svg>
-            <span class="btn-back__label">Notes</span>
+            <span class="btn-back__label">{{ t("nav.notes") }}</span>
           </button>
         </div>
 
@@ -412,10 +414,10 @@ function insertMarkdown(syntax: string) {
 
           <!-- Read mode: meta + Edit -->
           <template v-if="isPreview && !isNewNote">
-            <span class="note-meta-text">{{ editor.wordCount }} words</span>
+            <span class="note-meta-text">{{ editor.wordCount }} {{ t("note.words") }}</span>
             <span class="note-meta-divider">·</span>
             <span v-if="editor.isIndexed" class="note-meta-text" :title="editor.indexingStatus === 'failed' ? (editor.indexingError || '索引生成失败') : ''">
-              {{ editor.indexingStatus === 'indexed' ? '🧬 已索引' : editor.indexingStatus === 'failed' ? '🧬 索引失败' : '🧬 索引中' }}
+              {{ editor.indexingStatus === 'indexed' ? '🧬 ' + t('note.indexed') : editor.indexingStatus === 'failed' ? '🧬 ' + t('note.indexFailed') : '🧬 ' + t('note.indexing') }}
             </span>
             <span v-else class="note-meta-text" style="color: var(--text-muted)">🔒 未索引</span>
             <button class="btn-edit" @click="enterEditMode">
@@ -431,7 +433,7 @@ function insertMarkdown(syntax: string) {
                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                 <path d="m15 5 4 4" />
               </svg>
-              Edit
+              {{ t("common.edit") }}
             </button>
             <button
               class="btn-delete"
@@ -450,7 +452,7 @@ function insertMarkdown(syntax: string) {
                 <polyline points="3 6 5 6 21 6" />
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
               </svg>
-              {{ isDeleting ? '删除中...' : 'Delete' }}
+              {{ isDeleting ? (locale === 'zh-CN' ? '删除中…' : 'Deleting…') : t('common.delete') }}
             </button>
           </template>
 
@@ -557,7 +559,7 @@ function insertMarkdown(syntax: string) {
               :disabled="isPreview"
               @change="editor.toggleIndexed()"
             />
-            <span>参与搜索与 AI 索引</span>
+            <span>{{ t("note.enableIndex") }}</span>
           </label>
         </div>
         <div class="panel-section">
@@ -1047,6 +1049,8 @@ function insertMarkdown(syntax: string) {
 @media (max-width: 639px) {
   .editor-page {
     padding: 0 12px 32px;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   .editor-topbar {
@@ -1097,6 +1101,8 @@ function insertMarkdown(syntax: string) {
   .editor-card {
     padding: 20px 16px;
     min-height: 60vh;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .editor-side-panel {
