@@ -33,7 +33,7 @@ registerAll([
   {
     key: "n",
     ctrl: true,
-    handler: () => router.push("/notes?new=1"),
+    handler: () => router.push("/notes/new"),
     description: "新建笔记",
     category: "笔记",
   },
