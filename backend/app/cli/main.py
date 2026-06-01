@@ -16,6 +16,7 @@ from app.cli.commands.serve import serve
 from app.cli.commands.export import export_cmd
 from app.cli.commands.tags import tags
 from app.cli.commands.stats import stats
+from app.cli.commands.discover import discover_group
 
 console = Console()
 
@@ -38,6 +39,8 @@ def _show_tui():
         ("🏷️", "管理标签", "t", "tags list"),
         ("📊", "知识库统计", "st", "stats"),
         ("📤", "导出数据", "e", "export"),
+        ("🔮", "随机邂逅", "dis", "discover discover"),
+        ("🧭", "今日发现", "red", "discover rediscover"),
         ("⚙️", "配置", "cfg", "setup"),
         ("🚀", "启动服务", "sr", "serve"),
         ("❌", "退出", "q", None),
@@ -99,6 +102,7 @@ cli.add_command(serve, name="serve")
 cli.add_command(export_cmd, name="export")
 cli.add_command(tags, name="tags")
 cli.add_command(stats, name="stats")
+cli.add_command(discover_group, name="discover")
 
 
 if __name__ == "__main__":

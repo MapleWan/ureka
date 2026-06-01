@@ -50,3 +50,24 @@ def setup():
     save_config(server_url, api_key)
     console.print()
     console.print("[green]✓ Configuration saved to ~/.ureka/config[/green]")
+
+    # 检查 AI Provider 可用性
+    try:
+        from app.cli.utils import api_request
+        data = api_request("GET", "/users/me/preferences")
+        prefs = data.get("data", {})
+        ai_provider = prefs.get("ai_provider", "openai")
+
+        console.print()
+        console.print(
+            f"[dim]AI Provider: {ai_provider} "
+            f"(模型: {prefs.get('default_ai_model', 'gpt-4o-mini')})[/dim]"
+        )
+        if ai_provider == "openai":
+            console.print(
+                "[dim]提示: 确保服务器已配置 AI_API_KEY 环境变量。"
+                "也可在 Web 设置页切换到 Ollama 本地模型。[/dim]"
+            )
+    except Exception:
+        # 静默忽略——AI 配置检查失败不影响基础使用
+        pass
