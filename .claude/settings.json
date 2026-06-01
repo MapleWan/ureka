@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -X PUT http://localhost:8000/api/v1/notes/ff45a12a-e65a-479e-aa05-44add6380905 -H 'Content-Type: application/json' -H 'Authorization: Bearer __CMDSUB_OUTPUT__')",
+      "Bash(cat /tmp/vite.log 2>/dev/null | tail -20)",
+      "Read(//private/tmp/**)",
+      "Bash(curl -s http://localhost:8000/api/v1/health)",
+      "Bash(curl -s -X POST http://localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{\"username\":\"testdebug\",\"email\":\"debug@test.com\",\"password\":\"debug1234\"}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"debug@test.com\",\"password\":\"debug1234\"}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/v1/notes -H 'Content-Type: application/json' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3NTY0YmI4ZC0yYWJlLTQ5ZTktYmY1Ny05YmE0MjVlMGE4YmUiLCJqdGkiOiJiZTA0NTVlNDg3Zjg0ZWRmODY3OTA0NGM2MzI5M2E0OCIsImV4cCI6MTc4MDMyNTQwOSwiaWF0IjoxNzgwMzI0NTA5LCJ0eXBlIjoiYWNjZXNzIn0.VpdzrGuBNQn3SWnndM5hbONlXIRxaIj9479GTUA7gl0' -d '{\"title\":\"test\",\"content\":\"hello\",\"is_indexed\":false}')",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('GET OK' if d['code']==0 else d\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('UPDATE OK' if d['code']==0 else d\\)\")",
+      "Bash(python3 -c ' *)"
+    ]
+  }
+}
