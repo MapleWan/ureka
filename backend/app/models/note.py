@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -48,6 +48,9 @@ class Note(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR, nullable=True
     )
 
     # Relationships
