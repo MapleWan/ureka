@@ -10,7 +10,7 @@ from app.models.base import Base
 
 
 class UserPreference(Base):
-    """User preferences model — theme, language, AI model, etc."""
+    """User preferences model — theme, language, AI chat & embedding config."""
 
     __tablename__ = "user_preferences"
 
@@ -29,9 +29,36 @@ class UserPreference(Base):
     language: Mapped[str] = mapped_column(
         String(10), default="zh-CN", nullable=False
     )
-    default_ai_model: Mapped[str] = mapped_column(
-        String(50), default="gpt-4o-mini", nullable=False
+
+    # ── Chat / LLM 配置 ─────────────────────────────────────────────────
+    chat_provider: Mapped[str] = mapped_column(
+        String(50), default="openai", nullable=False
     )
+    chat_api_key: Mapped[str] = mapped_column(
+        String(500), default="", nullable=False
+    )
+    chat_base_url: Mapped[str] = mapped_column(
+        String(500), default="", nullable=False
+    )
+    chat_model: Mapped[str] = mapped_column(
+        String(100), default="", nullable=False
+    )
+
+    # ── Embedding 配置 ───────────────────────────────────────────────────
+    embed_provider: Mapped[str] = mapped_column(
+        String(50), default="openai", nullable=False
+    )
+    embed_api_key: Mapped[str] = mapped_column(
+        String(500), default="", nullable=False
+    )
+    embed_base_url: Mapped[str] = mapped_column(
+        String(500), default="", nullable=False
+    )
+    embed_model: Mapped[str] = mapped_column(
+        String(100), default="", nullable=False
+    )
+
+    # ── 其他 ────────────────────────────────────────────────────────────
     daily_discovery_enabled: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False
     )

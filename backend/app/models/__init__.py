@@ -8,8 +8,12 @@ from app.models.note_tag import NoteTag
 from app.models.category import Category
 from app.models.attachment import Attachment
 from app.models.daily_note import DailyNote
+from app.models.note_embedding import NoteEmbedding
+from app.models.chat_session import ChatSession
+from app.models.chat_message import ChatMessage
 
 __all__ = [
     "Base", "User", "ApiKey", "UserPreference", "Note",
     "Tag", "NoteTag", "Category", "Attachment", "DailyNote",
+    "NoteEmbedding", "ChatSession", "ChatMessage",
 ]

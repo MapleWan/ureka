@@ -68,7 +68,17 @@ class UserUpdate(BaseModel):
 class PreferenceResponse(BaseModel):
     theme: str = "auto"
     language: str = "zh-CN"
-    default_ai_model: str = "gpt-4o-mini"
+    # Chat 配置
+    chat_provider: str = "openai"
+    chat_api_key: str = ""
+    chat_base_url: str = ""
+    chat_model: str = ""
+    # Embedding 配置
+    embed_provider: str = "openai"
+    embed_api_key: str = ""
+    embed_base_url: str = ""
+    embed_model: str = ""
+    # 其他
     daily_discovery_enabled: bool = True
 
     model_config = {"from_attributes": True}
@@ -77,5 +87,15 @@ class PreferenceResponse(BaseModel):
 class PreferenceUpdate(BaseModel):
     theme: str | None = None
     language: str | None = None
-    default_ai_model: str | None = None
+    # Chat 配置
+    chat_provider: str | None = None
+    chat_api_key: str | None = None
+    chat_base_url: str | None = None
+    chat_model: str | None = None
+    # Embedding 配置
+    embed_provider: str | None = None
+    embed_api_key: str | None = None
+    embed_base_url: str | None = None
+    embed_model: str | None = None
+    # 其他
     daily_discovery_enabled: bool | None = None

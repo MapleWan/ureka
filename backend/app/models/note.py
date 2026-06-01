@@ -32,6 +32,16 @@ class Note(Base):
     word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_indexed: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, comment="是否参与全文搜索和 AI 索引"
+    )
+    indexing_status: Mapped[str] = mapped_column(
+        String(20), default="pending", nullable=False,
+        comment="索引进度: indexed / pending / failed / not_indexed"
+    )
+    indexing_error: Mapped[str | None] = mapped_column(
+        Text, nullable=True, comment="最近一次索引失败的错误详情"
+    )
     deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

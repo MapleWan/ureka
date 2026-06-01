@@ -12,6 +12,7 @@ class NoteCreate(BaseModel):
     content: str = Field(default="", max_length=100000)
     tag_ids: list[str] | None = Field(default=None)
     category_id: str | None = Field(default=None)
+    is_indexed: bool = Field(default=True, description="是否参与全文搜索和 AI 索引")
 
 
 class NoteUpdate(BaseModel):
@@ -21,6 +22,7 @@ class NoteUpdate(BaseModel):
     content: str | None = Field(default=None, max_length=100000)
     tag_ids: list[str] | None = Field(default=None)
     category_id: str | None = Field(default=None)
+    is_indexed: bool | None = Field(default=None, description="是否参与全文搜索和 AI 索引")
 
 
 class NoteListItem(BaseModel):
@@ -32,6 +34,9 @@ class NoteListItem(BaseModel):
     word_count: int
     is_pinned: bool
     is_archived: bool
+    is_indexed: bool = True
+    indexing_status: str = "pending"
+    indexing_error: str | None = None
     tags: list["TagResponse"] = []
     category: "CategoryResponse | None" = None
     created_at: datetime
@@ -55,6 +60,9 @@ class NoteResponse(BaseModel):
     word_count: int
     is_pinned: bool
     is_archived: bool
+    is_indexed: bool = True
+    indexing_status: str = "pending"
+    indexing_error: str | None = None
     tags: list["TagResponse"] = []
     category: "CategoryResponse | None" = None
     created_at: datetime
