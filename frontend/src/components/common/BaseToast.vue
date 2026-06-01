@@ -1,36 +1,14 @@
 <script setup lang="ts">
-import { ref, onUnmounted } from "vue";
+import { useToastStore } from "@/stores/toast";
 
-export interface ToastMessage {
-  id: number;
-  type: "info" | "success" | "warning" | "error";
-  message: string;
-}
-
-const toasts = ref<ToastMessage[]>([]);
-let nextId = 0;
-
-function addToast(type: ToastMessage["type"], message: string, duration = 3000) {
-  const id = nextId++;
-  toasts.value.push({ id, type, message });
-  setTimeout(() => {
-    toasts.value = toasts.value.filter((t) => t.id !== id);
-  }, duration);
-}
-
-// Expose for global use
-if (typeof window !== "undefined") {
-  (window as any).__ureka_toast = { add: addToast };
-}
-
-defineExpose({ add: addToast });
+const toastStore = useToastStore();
 </script>
 
 <template>
   <div class="toast-container">
     <TransitionGroup name="toast">
       <div
-        v-for="toast in toasts"
+        v-for="toast in toastStore.toasts"
         :key="toast.id"
         :class="['toast-item', `toast-${toast.type}`]"
       >
