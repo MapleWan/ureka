@@ -1,62 +1,52 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useSearchStore } from "@/stores/search";
+import { useLanguage } from "@/composables/useLanguage";
 
 const router = useRouter();
 const route = useRoute();
 const searchStore = useSearchStore();
+const { t, locale } = useLanguage();
 
-// 侧边栏搜索
 const sidebarQuery = ref("");
+const sidebarInputPlaceholder = computed(() => locale.value === "zh-CN" ? "搜索笔记…" : "Search notes…");
 
-function onSidebarSearchFocus() {
-  // 聚焦时打开全局搜索弹层
-  searchStore.openOverlay();
-}
-
+function onSidebarSearchFocus() { searchStore.openOverlay(); }
 function onSidebarSearchKeydown(e: KeyboardEvent) {
   if (e.key === "Enter") {
     e.preventDefault();
     const q = sidebarQuery.value.trim();
-    if (q) {
-      router.push(`/search?q=${encodeURIComponent(q)}`);
-    }
+    if (q) router.push(`/search?q=${encodeURIComponent(q)}`);
   }
 }
 
-interface NavItem {
-  label: string;
-  icon: string;
-  path: string;
-}
-
-const sections: { label: string; items: NavItem[] }[] = [
+const sections = computed(() => [
   {
-    label: "Library",
+    label: t("nav.notes"),
     items: [
-      { label: "Notes", icon: "📝", path: "/notes" },
-      { label: "Daily", icon: "📅", path: "/daily" },
-      { label: "Tags", icon: "🏷️", path: "/tags" },
-      { label: "Categories", icon: "📂", path: "/categories" },
+      { label: t("nav.notes"), icon: "📝", path: "/notes" },
+      { label: t("nav.daily"), icon: "📅", path: "/daily" },
+      { label: t("nav.tags"), icon: "🏷️", path: "/tags" },
+      { label: t("nav.categories"), icon: "📂", path: "/categories" },
     ],
   },
   {
-    label: "Discover",
+    label: t("nav.discovery"),
     items: [
-      { label: "Discovery", icon: "✨", path: "/discovery" },
-      { label: "Graph", icon: "🔗", path: "/graph" },
-      { label: "Chat", icon: "💬", path: "/chat" },
+      { label: t("nav.discovery"), icon: "✨", path: "/discovery" },
+      { label: t("nav.graph"), icon: "🔗", path: "/graph" },
+      { label: t("nav.chat"), icon: "💬", path: "/chat" },
     ],
   },
   {
-    label: "Tools",
+    label: t("nav.settings"),
     items: [
-      { label: "Imports", icon: "📥", path: "/imports" },
-      { label: "Settings", icon: "⚙️", path: "/settings" },
+      { label: t("nav.imports"), icon: "📥", path: "/imports" },
+      { label: t("nav.settings"), icon: "⚙️", path: "/settings" },
     ],
   },
-];
+]);
 
 function navigate(path: string) {
   router.push(path);
@@ -85,7 +75,7 @@ function navigate(path: string) {
       <input
         v-model="sidebarQuery"
         type="text"
-        placeholder="搜索笔记..."
+        :placeholder="sidebarInputPlaceholder"
         class="sidebar-search-input"
         @focus="onSidebarSearchFocus"
         @keydown="onSidebarSearchKeydown"

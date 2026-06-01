@@ -5,6 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useSearchStore } from "@/stores/search";
 import BaseDropdown from "@/components/common/BaseDropdown.vue";
 import { useTheme } from "@/composables/useTheme";
+import { useLanguage } from "@/composables/useLanguage";
 
 const emit = defineEmits<{
   (e: "toggle-sidebar"): void;
@@ -13,6 +14,7 @@ const emit = defineEmits<{
 const router = useRouter();
 const auth = useAuthStore();
 const searchStore = useSearchStore();
+const { t } = useLanguage();
 const { currentTheme, resolvedTheme, toggleTheme } = useTheme();
 
 const headerQuery = ref("");
@@ -38,14 +40,14 @@ const themeIcon = computed(() => {
 });
 
 const themeTooltip = computed(() => {
-  if (currentTheme.value === "auto") return "Auto (follow system)";
-  return currentTheme.value === "dark" ? "Switch to auto" : "Switch to dark";
+  if (currentTheme.value === "auto") return t("header.themeAuto");
+  return currentTheme.value === "dark" ? t("header.themeSwitchToAuto") : t("header.themeSwitchToDark");
 });
 
-const userMenuItems = [
-  { label: "Settings", action: () => router.push("/settings") },
-  { label: "Sign out", action: () => auth.logout().then(() => router.push("/auth/login")) },
-];
+const userMenuItems = computed(() => [
+  { label: t("settings.title"), action: () => router.push("/settings") },
+  { label: t("auth.logout"), action: () => auth.logout().then(() => router.push("/auth/login")) },
+]);
 </script>
 
 <template>
@@ -71,7 +73,7 @@ const userMenuItems = [
         <input
           v-model="headerQuery"
           type="text"
-          placeholder="搜索笔记... (Ctrl+K)"
+          :placeholder="t('header.searchPlaceholder')"
           class="search-input hidden sm:block"
           @focus="onHeaderSearchFocus"
           @keydown="onHeaderSearchKeydown"
@@ -84,11 +86,11 @@ const userMenuItems = [
         {{ themeIcon }}
       </button>
 
-      <!-- New Note -->
+      <!-- New Note（暂时隐藏）
       <button class="btn-primary text-sm" @click="router.push('/notes/new')">
-        + New
+        {{ t('header.newNote') }}
       </button>
-
+      -->
       <!-- User menu -->
       <BaseDropdown v-if="auth.isAuthenticated" :items="userMenuItems">
         <template #trigger>
@@ -97,7 +99,7 @@ const userMenuItems = [
           </div>
         </template>
       </BaseDropdown>
-      <router-link v-else to="/auth/login" class="signin-link">Sign in</router-link>
+      <router-link v-else to="/auth/login" class="signin-link">{{ t('header.signIn') }}</router-link>
     </div>
   </header>
 </template>
@@ -123,6 +125,7 @@ const userMenuItems = [
 }
 
 .header-title {
+  display: none;
   font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
