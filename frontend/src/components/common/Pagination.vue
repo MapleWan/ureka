@@ -45,9 +45,9 @@ function goTo(page: number) {
 </script>
 
 <template>
-  <nav v-if="totalPages > 1" class="pagination" aria-label="Pagination">
+  <nav v-if="totalPages > 1" class="flex items-center justify-center gap-1 mt-6" aria-label="Pagination">
     <button
-      class="pagination__btn"
+      class="pagination-btn"
       :disabled="currentPage <= 1"
       @click="goTo(currentPage - 1)"
     >
@@ -55,11 +55,11 @@ function goTo(page: number) {
     </button>
 
     <template v-for="(p, idx) in pages" :key="idx">
-      <span v-if="p === '...'" class="pagination__ellipsis">...</span>
+      <span v-if="p === '...'" class="inline-flex items-center justify-center w-9 h-9 text-text-muted text-sm">...</span>
       <button
         v-else
-        class="pagination__btn pagination__page"
-        :class="{ 'pagination__page--active': p === currentPage }"
+        class="pagination-btn"
+        :class="{ 'pagination-active': p === currentPage }"
         @click="goTo(p)"
       >
         {{ p }}
@@ -67,7 +67,7 @@ function goTo(page: number) {
     </template>
 
     <button
-      class="pagination__btn"
+      class="pagination-btn"
       :disabled="currentPage >= totalPages"
       @click="goTo(currentPage + 1)"
     >
@@ -77,15 +77,7 @@ function goTo(page: number) {
 </template>
 
 <style scoped>
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 24px;
-}
-
-.pagination__btn {
+.pagination-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,34 +94,24 @@ function goTo(page: number) {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
-.pagination__btn:hover:not(:disabled) {
+.pagination-btn:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.pagination__btn:disabled {
+.pagination-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.pagination__page--active {
+.pagination-active {
   background: var(--accent);
   color: #ffffff;
   border-color: var(--accent);
 }
 
-.pagination__page--active:hover:not(:disabled) {
+.pagination-active:hover:not(:disabled) {
   background: var(--accent-hover);
   color: #ffffff;
-}
-
-.pagination__ellipsis {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
 }
 </style>

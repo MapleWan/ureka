@@ -5,27 +5,7 @@ defineProps<{
 </script>
 
 <template>
-  <div :class="['card', { clickable }]">
+  <div class="bg-bg-card rounded-lg shadow-md p-4 transition-base" :class="{ 'cursor-pointer hover:shadow-lg hover:-translate-y-1px': clickable }">
     <slot />
   </div>
 </template>
-
-<style scoped>
-.card {
-  background: var(--card-bg);
-  border-radius: var(--radius-md);
-  box-shadow: var(--card-shadow);
-  border: var(--card-border);
-  padding: 16px;
-  transition: all var(--transition-base);
-}
-
-.card.clickable {
-  cursor: pointer;
-}
-
-.card.clickable:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-1px);
-}
-</style>

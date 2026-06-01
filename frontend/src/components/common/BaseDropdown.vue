@@ -43,8 +43,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="triggerEl" class="dropdown-wrapper">
-    <div @click="toggle" class="dropdown-trigger">
+  <div ref="triggerEl" class="relative">
+    <div @click="toggle" class="cursor-pointer">
       <slot name="trigger" />
     </div>
     <Transition name="dropdown">
@@ -52,7 +52,7 @@ onUnmounted(() => {
         <button
           v-for="(item, i) in items"
           :key="i"
-          :class="['dropdown-item', { 'dropdown-divider': item.divider }]"
+          :class="['dropdown-item', { 'border-t-1 border-border-subtle mt-1 pt-3': item.divider }]"
           @click="onItemClick(item)"
         >
           {{ item.label }}
@@ -63,14 +63,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.dropdown-wrapper {
-  position: relative;
-}
-
-.dropdown-trigger {
-  cursor: pointer;
-}
-
 .dropdown-menu {
   position: absolute;
   top: calc(100% + 4px);
@@ -94,6 +86,9 @@ onUnmounted(() => {
   border-radius: var(--radius-xs);
   cursor: pointer;
   transition: all var(--transition-fast);
+  background: transparent;
+  border: none;
+  font-family: inherit;
 }
 
 .dropdown-item:hover {
@@ -101,13 +96,7 @@ onUnmounted(() => {
   color: var(--text-primary);
 }
 
-.dropdown-divider {
-  border-top: 1px solid var(--border-subtle);
-  margin-top: 4px;
-  padding-top: 12px;
-}
-
-/* Transitions */
+/* ─── Transition 动画 ─── */
 .dropdown-enter-active {
   transition: all 150ms ease;
 }

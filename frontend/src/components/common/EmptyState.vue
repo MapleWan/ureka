@@ -25,68 +25,16 @@ function onAction() {
 </script>
 
 <template>
-  <div class="empty-state">
-    <div v-if="icon" class="empty-icon">{{ icon }}</div>
-    <h3 class="empty-title">{{ title }}</h3>
-    <p v-if="description" class="empty-desc">{{ description }}</p>
+  <div class="flex flex-col items-center justify-center py-16 px-6 text-center">
+    <div v-if="icon" class="text-5xl mb-4 opacity-70">{{ icon }}</div>
+    <h3 class="text-lg font-600 text-text-secondary mb-1">{{ title }}</h3>
+    <p v-if="description" class="text-sm text-text-muted max-w-90 line-height-relaxed mb-5">{{ description }}</p>
     <button
       v-if="actionLabel"
-      class="empty-action"
+      class="btn-new"
       @click="onAction"
     >
       {{ actionLabel }}
     </button>
   </div>
 </template>
-
-<style scoped>
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 24px;
-  text-align: center;
-}
-
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-  opacity: 0.7;
-}
-
-.empty-title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-}
-
-.empty-desc {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  max-width: 360px;
-  line-height: var(--lh-relaxed);
-  margin-bottom: 20px;
-}
-
-.empty-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 20px;
-  background: var(--accent);
-  color: var(--btn-primary-text);
-  border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: filter var(--transition-fast);
-}
-
-.empty-action:hover {
-  filter: brightness(1.1);
-}
-</style>

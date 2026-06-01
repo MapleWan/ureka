@@ -30,10 +30,10 @@ onUnmounted(() => {
     <div v-if="open" class="modal-overlay" @click.self="emit('close')">
       <div class="modal-content">
         <div v-if="title || $slots.header" class="modal-header">
-          <h3 class="modal-title">{{ title }}</h3>
-          <button class="modal-close" @click="emit('close')">✕</button>
+          <h3 class="text-lg font-600 text-text-primary">{{ title }}</h3>
+          <button class="cursor-pointer text-16px text-text-muted hover:text-text-primary transition-fast" @click="emit('close')">✕</button>
         </div>
-        <div class="modal-body">
+        <div class="p-5">
           <slot />
         </div>
         <div v-if="$slots.footer" class="modal-footer">
@@ -73,27 +73,6 @@ onUnmounted(() => {
   justify-content: space-between;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.modal-title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.modal-close {
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--text-muted);
-  transition: color var(--transition-fast);
-}
-
-.modal-close:hover {
-  color: var(--text-primary);
-}
-
-.modal-body {
-  padding: 20px;
 }
 
 .modal-footer {

@@ -13,64 +13,15 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="input-wrapper">
-    <label v-if="label" class="input-label">{{ label }}</label>
+  <div class="flex flex-col gap-1">
+    <label v-if="label" class="text-sm font-500 text-text-secondary">{{ label }}</label>
     <input
       :value="modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
-      :class="['input-field', { 'input-error': error }]"
+      :class="['input-base', { 'border-error': error }]"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
-    <span v-if="error" class="input-error-msg">{{ error }}</span>
+    <span v-if="error" class="text-xs text-error">{{ error }}</span>
   </div>
 </template>
-
-<style scoped>
-.input-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.input-label {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.input-field {
-  width: 100%;
-  padding: 8px 12px;
-  background: var(--input-bg);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: var(--fs-base);
-  outline: none;
-  transition: all var(--transition-fast);
-}
-
-.input-field::placeholder {
-  color: var(--text-muted);
-}
-
-.input-field:focus {
-  border-color: var(--input-focus-border);
-  box-shadow: var(--input-focus-ring);
-}
-
-.input-field:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.input-error {
-  border-color: var(--error);
-}
-
-.input-error-msg {
-  font-size: var(--fs-xs);
-  color: var(--error);
-}
-</style>

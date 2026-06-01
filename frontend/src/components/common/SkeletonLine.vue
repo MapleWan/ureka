@@ -7,14 +7,13 @@ defineProps<{
 
 <template>
   <div
-    class="skeleton-line"
+    class="rounded-xs skeleton-shimmer"
     :style="{ width: width || '100%', height: height || '16px' }"
   />
 </template>
 
 <style scoped>
-.skeleton-line {
-  border-radius: var(--radius-xs);
+.skeleton-shimmer {
   background: linear-gradient(
     90deg,
     var(--skeleton-from) 25%,
