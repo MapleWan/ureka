@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useSearchStore } from "@/stores/search";
 import BaseDropdown from "@/components/common/BaseDropdown.vue";
+import { useTheme } from "@/composables/useTheme";
+import { useResponsive } from "@/composables/useResponsive";
+
+const emit = defineEmits<{
+  (e: "toggle-sidebar"): void;
+}>();
 
 const router = useRouter();
 const auth = useAuthStore();
 const searchStore = useSearchStore();
+const { currentTheme, resolvedTheme, toggleTheme } = useTheme();
+const { isMobile } = useResponsive();
 
 const headerQuery = ref("");
 
@@ -25,16 +33,16 @@ function onHeaderSearchKeydown(e: KeyboardEvent) {
   }
 }
 
-const theme = ref(
-  document.documentElement.getAttribute("data-theme") || "light"
-);
+// 主题图标映射
+const themeIcon = computed(() => {
+  if (currentTheme.value === "auto") return "🔄";
+  return resolvedTheme.value === "dark" ? "🌙" : "☀️";
+});
 
-function toggleTheme() {
-  const next = theme.value === "light" ? "dark" : "light";
-  theme.value = next;
-  document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem("theme", next);
-}
+const themeTooltip = computed(() => {
+  if (currentTheme.value === "auto") return "Auto (follow system)";
+  return currentTheme.value === "dark" ? "Switch to auto" : "Switch to dark";
+});
 
 const userMenuItems = [
   { label: "Settings", action: () => router.push("/settings") },
@@ -46,15 +54,24 @@ const userMenuItems = [
   <header class="header-base">
     <!-- Left: Breadcrumb / page context -->
     <div class="header-left">
+      <!-- Hamburger (mobile only) -->
+      <button v-if="isMobile" class="header-btn hamburger" @click="emit('toggle-sidebar')" aria-label="Toggle sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
       <span class="header-title">{{ $route.meta.title || "ureka" }}</span>
     </div>
 
     <!-- Right: Actions -->
     <div class="header-right">
       <!-- Global search -->
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
+      <div class="search-box" :class="{ 'search-box--compact': isMobile }">
+        <span class="search-icon" @click="isMobile ? searchStore.openOverlay() : undefined" :class="{ 'search-icon--btn': isMobile }">🔍</span>
         <input
+          v-if="!isMobile"
           v-model="headerQuery"
           type="text"
           placeholder="搜索笔记... (Ctrl+K)"
@@ -62,12 +79,12 @@ const userMenuItems = [
           @focus="onHeaderSearchFocus"
           @keydown="onHeaderSearchKeydown"
         />
-        <kbd class="search-kbd">⌘K</kbd>
+        <kbd v-if="!isMobile" class="search-kbd">⌘K</kbd>
       </div>
 
-      <!-- Theme toggle -->
-      <button class="header-btn" @click="toggleTheme" :title="theme === 'light' ? 'Switch to dark' : 'Switch to light'">
-        {{ theme === "light" ? "🌙" : "☀️" }}
+      <!-- Theme toggle (light → dark → auto → light) -->
+      <button class="header-btn" @click="toggleTheme" :title="themeTooltip">
+        {{ themeIcon }}
       </button>
 
       <!-- New Note -->
@@ -130,9 +147,24 @@ const userMenuItems = [
   min-width: 240px;
 }
 
+.search-box--compact {
+  min-width: auto;
+  padding: 6px;
+}
+
 .search-icon {
   font-size: 14px;
   opacity: 0.4;
+}
+
+.search-icon--btn {
+  cursor: pointer;
+  padding: 4px;
+  opacity: 0.6;
+}
+
+.search-icon--btn:hover {
+  opacity: 1;
 }
 
 .search-input {

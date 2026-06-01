@@ -1,39 +1,65 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, computed } from "vue";
-import { useRoute } from "vue-router";
+import { ref, onMounted, onUnmounted, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AppLayout from "@/components/layout/AppLayout.vue";
 import GlobalSearchBar from "@/components/search/GlobalSearchBar.vue";
+import BaseToast from "@/components/common/BaseToast.vue";
+import ShortcutPanel from "@/components/common/ShortcutPanel.vue";
 import { useSearchStore } from "@/stores/search";
+import { useTheme } from "@/composables/useTheme";
+import { useKeyboardShortcuts, initGlobalShortcutListener, destroyGlobalShortcutListener } from "@/composables/useKeyboardShortcuts";
 
 const route = useRoute();
+const router = useRouter();
 const isBlankLayout = computed(() => route.meta.layout === "blank");
 const searchStore = useSearchStore();
 
-// 全局 Ctrl+K / Cmd+K 快捷键
-function onGlobalKeyDown(e: KeyboardEvent) {
-  if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-    e.preventDefault();
-    searchStore.openOverlay();
-  }
-}
+// 初始化主题（首次调用即完成初始化 + 监听）
+useTheme();
+
+// ── 快捷键系统 ────────────────────────────────────────────────────────────
+
+const { registerAll } = useKeyboardShortcuts();
+const shortcutPanelOpen = ref(false);
+
+registerAll([
+  {
+    key: "k",
+    ctrl: true,
+    handler: () => searchStore.openOverlay(),
+    description: "全局搜索",
+    category: "搜索",
+  },
+  {
+    key: "n",
+    ctrl: true,
+    handler: () => router.push("/notes?new=1"),
+    description: "新建笔记",
+    category: "笔记",
+  },
+  {
+    key: "[",
+    ctrl: true,
+    handler: () => router.back(),
+    description: "返回上一页",
+    category: "导航",
+  },
+  {
+    key: "?",
+    handler: () => {
+      shortcutPanelOpen.value = true;
+    },
+    description: "显示快捷键帮助",
+    category: "帮助",
+  },
+]);
 
 onMounted(() => {
-  window.addEventListener("keydown", onGlobalKeyDown);
+  initGlobalShortcutListener();
 });
 
 onUnmounted(() => {
-  window.removeEventListener("keydown", onGlobalKeyDown);
-});
-
-// 初始化主题
-onMounted(() => {
-  const saved = localStorage.getItem("theme");
-  if (saved && (saved === "light" || saved === "dark")) {
-    document.documentElement.setAttribute("data-theme", saved);
-  } else if (!saved) {
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
-  }
+  destroyGlobalShortcutListener();
 });
 </script>
 
@@ -44,5 +70,12 @@ onMounted(() => {
   <GlobalSearchBar
     :visible="searchStore.isOverlayOpen"
     @close="searchStore.closeOverlay()"
+  />
+  <!-- 全局 Toast 通知 -->
+  <BaseToast />
+  <!-- 快捷键帮助面板 -->
+  <ShortcutPanel
+    :visible="shortcutPanelOpen"
+    @close="shortcutPanelOpen = false"
   />
 </template>
