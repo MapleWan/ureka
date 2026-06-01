@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     CHAT_MODEL: str = "gpt-4o-mini"
 
+    # ── Discovery Engine (Phase 8+) ────────────────────────────────────
+    DISCOVERY_DECAY_LAMBDA: float = 0.01
+    DISCOVERY_FUSION_ALPHA: float = 0.5
+    DISCOVERY_FUSION_BETA: float = 0.3
+    DISCOVERY_FUSION_GAMMA: float = 0.2
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 

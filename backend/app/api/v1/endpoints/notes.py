@@ -55,16 +55,15 @@ async def create_note(
         if body.category_id
         else None
     )
+    # 保存 ID（create_note 内部 commit/rollback 会 expire 整个 session 的 ORM 对象）
+    uid = current_user.id
     note = await note_service.create_note(
-        db,
-        current_user.id,
-        title=body.title,
-        content=body.content,
-        tag_ids=tag_ids,
-        category_id=category_id,
+        db, uid, title=body.title, content=body.content,
+        tag_ids=tag_ids, category_id=category_id,
+        is_indexed=body.is_indexed,
     )
-    # Re-fetch with relationships loaded
-    note = await note_service.get_note(db, note.id, current_user.id)
+    note_id = note.id
+    note = await note_service.get_note(db, note_id, uid)
     return {
         "code": 0,
         "message": "ok",
@@ -147,7 +146,9 @@ async def update_note(
     db: AsyncSession = Depends(get_db),
 ):
     """Update a note (partial update)."""
-    await _get_user_note(db, note_id, current_user.id)  # existence check
+    # 保存用户 ID，避免服务层 rollback 后 ORM 对象过期触发异步懒加载。
+    user_id = current_user.id
+    await _get_user_note(db, note_id, user_id)  # existence check
     update_data = body.model_dump(exclude_unset=True)
     # Convert tag_ids strings to UUIDs
     if "tag_ids" in update_data and update_data["tag_ids"] is not None:
@@ -155,10 +156,10 @@ async def update_note(
     if "category_id" in update_data and update_data["category_id"] is not None:
         update_data["category_id"] = uuid.UUID(update_data["category_id"])
     note = await note_service.update_note(
-        db, note_id, current_user.id, **update_data
+        db, note_id, user_id, **update_data
     )
     # Re-fetch with relationships loaded
-    note = await note_service.get_note(db, note_id, current_user.id)
+    note = await note_service.get_note(db, note_id, user_id)
     return {
         "code": 0,
         "message": "ok",
