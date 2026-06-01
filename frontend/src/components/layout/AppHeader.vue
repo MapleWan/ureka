@@ -5,7 +5,6 @@ import { useAuthStore } from "@/stores/auth";
 import { useSearchStore } from "@/stores/search";
 import BaseDropdown from "@/components/common/BaseDropdown.vue";
 import { useTheme } from "@/composables/useTheme";
-import { useResponsive } from "@/composables/useResponsive";
 
 const emit = defineEmits<{
   (e: "toggle-sidebar"): void;
@@ -15,7 +14,6 @@ const router = useRouter();
 const auth = useAuthStore();
 const searchStore = useSearchStore();
 const { currentTheme, resolvedTheme, toggleTheme } = useTheme();
-const { isMobile } = useResponsive();
 
 const headerQuery = ref("");
 
@@ -54,8 +52,8 @@ const userMenuItems = [
   <header class="header-base">
     <!-- Left: Breadcrumb / page context -->
     <div class="header-left">
-      <!-- Hamburger (mobile only) -->
-      <button v-if="isMobile" class="header-btn hamburger" @click="emit('toggle-sidebar')" aria-label="Toggle sidebar">
+      <!-- Hamburger（CSS 响应式控制显示，无需 v-if） -->
+      <button class="btn-icon sm:hidden" @click="emit('toggle-sidebar')" aria-label="Toggle sidebar">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6" />
           <line x1="3" y1="12" x2="21" y2="12" />
@@ -68,27 +66,26 @@ const userMenuItems = [
     <!-- Right: Actions -->
     <div class="header-right">
       <!-- Global search -->
-      <div class="search-box" :class="{ 'search-box--compact': isMobile }">
-        <span class="search-icon" @click="isMobile ? searchStore.openOverlay() : undefined" :class="{ 'search-icon--btn': isMobile }">🔍</span>
+      <div class="search-box sm:min-w-240px">
+        <span class="search-icon sm:cursor-default cursor-pointer" @click="searchStore.openOverlay()">🔍</span>
         <input
-          v-if="!isMobile"
           v-model="headerQuery"
           type="text"
           placeholder="搜索笔记... (Ctrl+K)"
-          class="search-input"
+          class="search-input hidden sm:block"
           @focus="onHeaderSearchFocus"
           @keydown="onHeaderSearchKeydown"
         />
-        <kbd v-if="!isMobile" class="search-kbd">⌘K</kbd>
+        <kbd class="search-kbd hidden sm:inline-flex">⌘K</kbd>
       </div>
 
-      <!-- Theme toggle (light → dark → auto → light) -->
-      <button class="header-btn" @click="toggleTheme" :title="themeTooltip">
+      <!-- Theme toggle（使用 btn-icon shortcut） -->
+      <button class="btn-icon" @click="toggleTheme" :title="themeTooltip">
         {{ themeIcon }}
       </button>
 
       <!-- New Note -->
-      <button class="btn-primary text-sm">
+      <button class="btn-primary text-sm" @click="router.push('/notes/new')">
         + New
       </button>
 
@@ -106,6 +103,7 @@ const userMenuItems = [
 </template>
 
 <style scoped>
+/* ─── Layout（不适合原子类的复杂布局） ─── */
 .header-base {
   height: var(--header-height);
   min-height: var(--header-height);
@@ -136,6 +134,7 @@ const userMenuItems = [
   gap: 8px;
 }
 
+/* ─── 搜索框（复杂布局组合） ─── */
 .search-box {
   display: flex;
   align-items: center;
@@ -144,28 +143,16 @@ const userMenuItems = [
   background: var(--bg-hover);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  min-width: 240px;
 }
 
-.search-box--compact {
-  min-width: auto;
-  padding: 6px;
-}
+/* 移动端搜索框无最小宽度（由 UnoCSS sm:min-w-240px 覆盖） */
 
 .search-icon {
   font-size: 14px;
   opacity: 0.4;
 }
 
-.search-icon--btn {
-  cursor: pointer;
-  padding: 4px;
-  opacity: 0.6;
-}
-
-.search-icon--btn:hover {
-  opacity: 1;
-}
+/* 移动端搜索图标可点击（cursor-pointer 由 UnoCSS 原子类提供） */
 
 .search-input {
   border: none;
@@ -190,24 +177,7 @@ const userMenuItems = [
   font-family: var(--font-mono);
 }
 
-.header-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  transition: all var(--transition-fast);
-  cursor: pointer;
-  font-size: 16px;
-}
-
-.header-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
+/* ─── 用户头像（一次性样式） ─── */
 .user-avatar {
   width: 32px;
   height: 32px;
@@ -227,6 +197,7 @@ const userMenuItems = [
   filter: brightness(1.1);
 }
 
+/* ─── 登录链接（一次性样式） ─── */
 .signin-link {
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -241,20 +212,5 @@ const userMenuItems = [
   background: var(--bg-hover);
   color: var(--text-primary);
   text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--btn-primary-text);
-  padding: 6px 14px;
-  border-radius: var(--radius-sm);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.btn-primary:hover {
-  filter: brightness(1.1);
 }
 </style>

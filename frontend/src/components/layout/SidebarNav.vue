@@ -64,16 +64,24 @@ function navigate(path: string) {
 </script>
 
 <template>
-  <aside class="sidebar-base">
+  <!--
+    响应式定位：
+    - 移动端（< 640px）：fixed overlay 模式（z-20）
+    - 平板/桌面端（≥ 640px）：正常文档流（sm:relative sm:z-10）
+  -->
+  <aside
+    class="fixed top-0 left-0 z-20 sm:relative sm:z-10 w-[var(--sidebar-width)] min-w-[var(--sidebar-width)] h-screen flex flex-col transition-transform transition-slow"
+    style="background-color: var(--sidebar-bg); border-right: 1px solid var(--sidebar-border)"
+  >
     <!-- Brand -->
-    <div class="sidebar-brand">
+    <div class="flex items-center gap-2.5 px-5 py-4 border-b-1 border-[var(--sidebar-border)]">
       <span class="text-accent text-xl font-600">✦</span>
       <span class="text-lg font-600 tracking-tight">ureka</span>
     </div>
 
     <!-- Search -->
-    <div class="sidebar-search">
-      <span class="sidebar-search-icon">🔍</span>
+    <div class="px-4 py-3 relative">
+      <span class="absolute left-7 top-1/2 -translate-y-1/2 text-14px opacity-50 pointer-events-none">🔍</span>
       <input
         v-model="sidebarQuery"
         type="text"
@@ -85,24 +93,24 @@ function navigate(path: string) {
     </div>
 
     <!-- Navigation -->
-    <nav class="sidebar-nav">
-      <div v-for="section in sections" :key="section.label" class="nav-section">
-        <div class="nav-section-label">{{ section.label }}</div>
+    <nav class="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-0.5">
+      <div v-for="section in sections" :key="section.label" class="mb-2">
+        <div class="pt-2 pr-3 pb-1 pl-3 text-xs font-600 text-text-muted uppercase tracking-wider">{{ section.label }}</div>
         <div
           v-for="item in section.items"
           :key="item.path"
           :class="route.path.startsWith(item.path) && item.path !== '/' ? 'nav-item-active' : 'nav-item'"
           @click="navigate(item.path)"
         >
-          <span class="nav-icon">{{ item.icon }}</span>
+          <span class="w-4.5 text-center flex-shrink-0 text-14px">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
         </div>
       </div>
     </nav>
 
     <!-- Footer -->
-    <div class="sidebar-footer">
-      <button class="quick-action-btn primary" @click="navigate('/notes')">
+    <div class="px-4 py-3 border-t-1 border-[var(--sidebar-border)] flex gap-2">
+      <button class="btn-primary flex-1 text-xs font-600" @click="navigate('/notes')">
         + New Note
       </button>
     </div>
@@ -110,41 +118,7 @@ function navigate(path: string) {
 </template>
 
 <style scoped>
-.sidebar-base {
-  width: var(--sidebar-width);
-  min-width: var(--sidebar-width);
-  height: 100vh;
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--sidebar-border);
-  display: flex;
-  flex-direction: column;
-  z-index: 10;
-  transition: transform var(--transition-slow);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--sidebar-border);
-}
-
-.sidebar-search {
-  padding: 12px 16px;
-  position: relative;
-}
-
-.sidebar-search-icon {
-  position: absolute;
-  left: 28px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 14px;
-  opacity: 0.5;
-  pointer-events: none;
-}
-
+/* ─── 搜索输入框（含 :focus 和 ::placeholder 伪元素，不适合原子类） ─── */
 .sidebar-search-input {
   width: 100%;
   padding: 8px 12px 8px 36px;
@@ -167,53 +141,9 @@ function navigate(path: string) {
   box-shadow: var(--focus-ring);
 }
 
-.sidebar-nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nav-section {
-  margin-bottom: 8px;
-}
-
-.nav-section-label {
-  padding: 8px 12px 4px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  transition: all var(--transition-fast);
-  cursor: pointer;
-  user-select: none;
-  position: relative;
-}
-
-.nav-item:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
+/* ─── 激活导航项左侧装饰条（::before 伪元素，不适合原子类） ─── */
 .nav-item-active {
-  composes: nav-item;
-  background: var(--bg-active);
-  color: var(--accent);
-  font-weight: 600;
+  position: relative;
 }
 
 .nav-item-active::before {
@@ -226,49 +156,5 @@ function navigate(path: string) {
   height: 20px;
   background: var(--accent);
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-}
-
-.nav-icon {
-  width: 18px;
-  text-align: center;
-  flex-shrink: 0;
-  font-size: 14px;
-}
-
-.sidebar-footer {
-  padding: 12px 16px;
-  border-top: 1px solid var(--sidebar-border);
-  display: flex;
-  gap: 8px;
-}
-
-.quick-action-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-hover);
-  transition: all var(--transition-fast);
-  cursor: pointer;
-}
-
-.quick-action-btn:hover {
-  background: var(--bg-active);
-  color: var(--text-primary);
-}
-
-.quick-action-btn.primary {
-  background: var(--accent);
-  color: var(--btn-primary-text);
-}
-
-.quick-action-btn.primary:hover {
-  filter: brightness(1.1);
 }
 </style>
