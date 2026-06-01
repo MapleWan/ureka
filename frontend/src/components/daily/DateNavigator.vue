@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useDailyNotesStore } from "@/stores/dailyNotes";
 
 const store = useDailyNotesStore();
@@ -7,6 +7,9 @@ const store = useDailyNotesStore();
 const props = defineProps<{
   date: string;
 }>();
+
+// 移动端日历折叠状态
+const showCalendar = ref(false);
 
 onMounted(() => {
   store.fetchCalendar(store.currentMonth());
@@ -122,11 +125,17 @@ function onDayClick(dateStr: string) {
       <div class="nav-row nav-row--sub">
         <span class="nav-weekday">{{ navWeekdayText }}</span>
         <button class="nav-today-btn" @click="store.goToToday()">今天</button>
+        <!-- 移动端：展开/折叠日历按钮 -->
+        <button class="nav-toggle-calendar flex sm:hidden" @click="showCalendar = !showCalendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" :class="{ 'rotate-180': showCalendar }">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
       </div>
     </div>
 
-    <!-- Mini calendar -->
-    <div class="calendar">
+    <!-- Mini calendar（移动端默认折叠，平板+ 始终展开） -->
+    <div class="calendar" :class="{ 'hidden': !showCalendar, 'sm:block': true }">
       <div class="calendar-month-label">
         {{ currentYear }}年{{ currentMonth }}月
       </div>
@@ -242,6 +251,32 @@ function onDayClick(dateStr: string) {
 .nav-today-btn:hover {
   background: var(--accent);
   color: #fff;
+}
+
+/* 移动端日历折叠切换按钮 */
+.nav-toggle-calendar {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  padding: 0;
+}
+
+.nav-toggle-calendar svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.nav-toggle-calendar:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 /* ── Calendar ── */

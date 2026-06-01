@@ -25,15 +25,15 @@ function openNote() {
 
 <template>
   <article
-    class="note-card"
-    :class="{ 'note-card--pinned': note.is_pinned }"
+    class="p-5 bg-bg-card rounded-lg shadow-md cursor-pointer transition-base transition-transform hover:shadow-lg hover:-translate-y-1px"
+    :class="{ 'border-1 border-border-accent': note.is_pinned, 'border-1 border-transparent': !note.is_pinned }"
     @click="openNote"
   >
-    <div class="note-card__header">
-      <h3 class="note-card__title">{{ note.title || "Untitled" }}</h3>
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <h3 class="text-lg font-600 text-text-primary line-height-compact overflow-hidden text-ellipsis whitespace-nowrap flex-1">{{ note.title || "Untitled" }}</h3>
       <svg
         v-if="note.is_pinned"
-        class="note-card__pin-icon"
+        class="w-3.5 h-3.5 text-accent flex-shrink-0 mt-0.5"
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-label="Pinned"
@@ -42,122 +42,36 @@ function openNote() {
       </svg>
     </div>
 
-    <p class="note-card__excerpt">{{ note.excerpt || "No content yet" }}</p>
+    <p class="text-sm text-text-secondary line-height-relaxed line-clamp-2 overflow-hidden mb-3">{{ note.excerpt || "No content yet" }}</p>
 
     <!-- Tag pills -->
-    <div v-if="note.tags && note.tags.length > 0" class="note-card__tags">
+    <div v-if="note.tags && note.tags.length > 0" class="flex flex-wrap gap-1 mb-2">
       <span
         v-for="tag in note.tags.slice(0, 3)"
         :key="tag.id"
-        class="note-card__tag"
+        class="px-1.5 py-0.5 rounded-full text-11px font-500"
         :style="{ background: tag.color + '18', color: tag.color }"
       >
         {{ tag.name }}
       </span>
-      <span v-if="note.tags.length > 3" class="note-card__tag-more">
+      <span v-if="note.tags.length > 3" class="px-1.5 py-0.5 rounded-full text-11px font-500 text-text-muted bg-bg-hover">
         +{{ note.tags.length - 3 }}
       </span>
     </div>
 
-    <div class="note-card__meta">
+    <div class="flex items-center gap-1 text-xs text-text-muted">
       <span>{{ formattedDate }}</span>
-      <span class="note-card__dot">·</span>
+      <span class="text-border-default">·</span>
       <span>{{ note.word_count }} words</span>
     </div>
   </article>
 </template>
 
 <style scoped>
-.note-card {
-  padding: 20px;
-  background: var(--card-bg);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--card-shadow);
-  border: var(--card-border);
-  cursor: pointer;
-  transition: box-shadow var(--transition-base), transform var(--transition-fast);
-}
-
-.note-card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-1px);
-}
-
-.note-card--pinned {
-  border-color: var(--border-accent);
-}
-
-.note-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.note-card__title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: var(--lh-compact);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-.note-card__pin-icon {
-  width: 14px;
-  height: 14px;
-  color: var(--accent);
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-
-.note-card__excerpt {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  line-height: var(--lh-relaxed);
+/* UnoCSS presetUno 不包含 line-clamp，需要手动定义 */
+.line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-
-.note-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.note-card__tag {
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.note-card__tag-more {
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: var(--bg-hover);
-}
-
-.note-card__meta {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  line-height: var(--lh-normal);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.note-card__dot {
-  color: var(--border-default);
 }
 </style>
