@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useTagsStore } from "@/stores/tags";
+import EmptyState from "@/components/common/EmptyState.vue";
+import SkeletonCard from "@/components/common/SkeletonCard.vue";
 
 const tagsStore = useTagsStore();
 
@@ -88,14 +90,16 @@ async function handleDelete() {
       <button class="btn-primary" @click="openCreate">+ New Tag</button>
     </header>
 
-    <div v-if="tagsStore.loading && tagsStore.tags.length === 0" class="list-state">
-      <p>Loading tags...</p>
-    </div>
+    <SkeletonCard v-if="tagsStore.loading && tagsStore.tags.length === 0" :count="3" />
 
-    <div v-else-if="tagsStore.tags.length === 0" class="list-state">
-      <p class="list-state__text">No tags yet</p>
-      <p class="list-state__hint">Create tags to organize your notes.</p>
-    </div>
+    <EmptyState
+      v-else-if="tagsStore.tags.length === 0"
+      icon="🏷️"
+      title="No tags yet"
+      description="Create tags to organize your notes."
+      action-label="Create Tag"
+      @action="openCreate"
+    />
 
     <div v-else class="tag-grid">
       <div v-for="tag in tagsStore.tags" :key="tag.id" class="tag-card">

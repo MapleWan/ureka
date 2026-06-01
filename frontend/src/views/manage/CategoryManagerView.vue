@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useCategoriesStore } from "@/stores/categories";
+import EmptyState from "@/components/common/EmptyState.vue";
+import SkeletonCard from "@/components/common/SkeletonCard.vue";
 
 const categoriesStore = useCategoriesStore();
 
@@ -94,14 +96,16 @@ function getFlatOptions(excludeId?: string): { id: string; label: string }[] {
       <button class="btn-primary" @click="openCreate(null)">+ New Category</button>
     </header>
 
-    <div v-if="categoriesStore.loading && categoriesStore.categories.length === 0" class="list-state">
-      <p>Loading categories...</p>
-    </div>
+    <SkeletonCard v-if="categoriesStore.loading && categoriesStore.categories.length === 0" :count="3" />
 
-    <div v-else-if="categoriesStore.categories.length === 0" class="list-state">
-      <p class="list-state__text">No categories yet</p>
-      <p class="list-state__hint">Create categories to organize your notes into a tree structure.</p>
-    </div>
+    <EmptyState
+      v-else-if="categoriesStore.categories.length === 0"
+      icon="📂"
+      title="No categories yet"
+      description="Create categories to organize your notes into a tree structure."
+      action-label="Create Category"
+      @action="openCreate(null)"
+    />
 
     <div v-else class="cat-tree">
       <template v-for="cat in categoriesStore.categories" :key="cat.id">
