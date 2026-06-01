@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEditorStore } from "@/stores/editor";
 import { useAttachmentsStore } from "@/stores/attachments";
+import { useNotesStore } from "@/stores/notes";
 import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
 import TagSelector from "@/components/common/TagSelector.vue";
 import CategorySelector from "@/components/common/CategorySelector.vue";
@@ -13,6 +14,7 @@ const route = useRoute();
 const router = useRouter();
 const editor = useEditorStore();
 const attachmentsStore = useAttachmentsStore();
+const notesStore = useNotesStore();
 const { isMobile } = useResponsive();
 
 // Mobile 下默认隐藏侧面板，窗口大小变化时自动收起
@@ -220,6 +222,25 @@ function goBack() {
   router.push("/notes");
 }
 
+// ── Delete note ──────────────────────────────────────────────────
+
+const isDeleting = ref(false);
+
+async function handleDelete() {
+  if (!editor.noteId || isNewNote.value) return;
+  if (!window.confirm("确定要删除这篇笔记吗？删除后可从回收站恢复。")) return;
+
+  isDeleting.value = true;
+  try {
+    await notesStore.deleteNote(editor.noteId);
+    router.push("/notes");
+  } catch (e: any) {
+    alert(e?.message || "删除失败，请重试");
+  } finally {
+    isDeleting.value = false;
+  }
+}
+
 function onContentInput(e: Event) {
   const target = e.target as HTMLTextAreaElement;
   editor.content = target.value;
@@ -405,6 +426,25 @@ function insertMarkdown(syntax: string) {
                 <path d="m15 5 4 4" />
               </svg>
               Edit
+            </button>
+            <button
+              class="btn-delete"
+              :disabled="isDeleting"
+              @click="handleDelete"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              {{ isDeleting ? '删除中...' : 'Delete' }}
             </button>
           </template>
 
@@ -744,6 +784,38 @@ function insertMarkdown(syntax: string) {
   cursor: not-allowed;
 }
 
+.btn-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-delete:hover:not(:disabled) {
+  background: var(--error-soft);
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.btn-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-delete svg {
+  width: 15px;
+  height: 15px;
+}
+
 .btn-edit svg {
   width: 15px;
   height: 15px;
@@ -1039,12 +1111,14 @@ function insertMarkdown(syntax: string) {
 
   /* 按钮简化 */
   .btn-save,
-  .btn-edit {
+  .btn-edit,
+  .btn-delete {
     padding: 5px 12px;
     font-size: var(--fs-xs);
   }
 
-  .btn-edit svg {
+  .btn-edit svg,
+  .btn-delete svg {
     width: 14px;
     height: 14px;
   }

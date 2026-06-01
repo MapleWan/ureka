@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useNotesStore } from "@/stores/notes";
 import type { Note } from "@/types";
 
 const props = defineProps<{ note: Note }>();
 const router = useRouter();
+const notesStore = useNotesStore();
+
+const isDeleting = ref(false);
 
 const formattedDate = computed(() => {
   const d = new Date(props.note.updated_at);
@@ -21,6 +25,20 @@ const formattedDate = computed(() => {
 function openNote() {
   router.push(`/notes/${props.note.id}`);
 }
+
+async function handleDelete(e: MouseEvent) {
+  e.stopPropagation();
+  if (!window.confirm("确定要删除这篇笔记吗？")) return;
+
+  isDeleting.value = true;
+  try {
+    await notesStore.deleteNote(props.note.id);
+  } catch {
+    // 删除失败静默忽略
+  } finally {
+    isDeleting.value = false;
+  }
+}
 </script>
 
 <template>
@@ -31,15 +49,26 @@ function openNote() {
   >
     <div class="flex items-start justify-between gap-2 mb-2">
       <h3 class="text-lg font-600 text-text-primary line-height-compact overflow-hidden text-ellipsis whitespace-nowrap flex-1">{{ note.title || "Untitled" }}</h3>
-      <svg
-        v-if="note.is_pinned"
-        class="w-3.5 h-3.5 text-accent flex-shrink-0 mt-0.5"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-label="Pinned"
-      >
-        <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
-      </svg>
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <!-- Pin icon -->
+        <svg
+          v-if="note.is_pinned"
+          class="w-3.5 h-3.5 text-accent mt-0.5"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-label="Pinned"
+        >
+          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
+        </svg>
+        <!-- 编辑 -->
+        <button class="card-action-btn" title="编辑" @click.stop="openNote">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+        </button>
+        <!-- 删除 -->
+        <button class="card-action-btn card-action-btn--danger" title="删除" :disabled="isDeleting" @click="handleDelete">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
     </div>
 
     <p class="text-sm text-text-secondary line-height-relaxed line-clamp-2 overflow-hidden mb-3">{{ note.excerpt || "No content yet" }}</p>
@@ -73,5 +102,41 @@ function openNote() {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* ─── 卡片操作按钮 ─── */
+.card-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  padding: 0;
+}
+
+.card-action-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.card-action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.card-action-btn--danger:hover {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.card-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 </style>
