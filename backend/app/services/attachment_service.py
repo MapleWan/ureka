@@ -170,6 +170,17 @@ async def get_attachment(
     return result.scalar_one_or_none()
 
 
+async def get_attachment_public(
+    db: AsyncSession,
+    attachment_id: uuid.UUID,
+) -> Attachment | None:
+    """Get a single attachment by ID without user check (用于静态资源直链)."""
+    result = await db.execute(
+        select(Attachment).where(Attachment.id == attachment_id)
+    )
+    return result.scalar_one_or_none()
+
+
 async def list_attachments(
     db: AsyncSession,
     user_id: uuid.UUID,

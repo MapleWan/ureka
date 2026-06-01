@@ -80,10 +80,11 @@ export const useAttachmentsStore = defineStore("attachments", () => {
     }
   }
 
-  /** 获取附件下载 URL */
-  function getDownloadUrl(id: string): string {
+  /** 获取附件公开直链 URL（/files/{id}/{filename}，无需认证） */
+  function getDownloadUrl(id: string, originalName?: string): string {
     const base = api.getBaseUrl();
-    return `${base}/api/v1/attachments/${id}/download`;
+    const name = originalName || "file";
+    return `${base}/files/${id}/${encodeURIComponent(name)}`;
   }
 
   /** 将文件大小格式化为人类可读格式 */

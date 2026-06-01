@@ -1,10 +1,12 @@
 """ureka FastAPI application entry point."""
 
+import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -21,7 +23,12 @@ from app.core.exceptions import (
 from app.core.logging import setup_logging
 from app.database import async_session_factory
 from app.schemas.common import ApiResponse, HealthResponse
-from app.services.file_storage import init_attachments_storage, init_notes_storage
+from app.services import attachment_service
+from app.services.file_storage import (
+    _get_attachment_path,
+    init_attachments_storage,
+    init_notes_storage,
+)
 
 
 @asynccontextmanager
@@ -63,6 +70,48 @@ app.add_exception_handler(Exception, general_exception_handler)
 # ── Routers ───────────────────────────────────────────────────────────────
 
 app.include_router(api_v1_router)
+
+
+# ── Public Static Files（无需认证的静态资源直链）──────────────────────────
+
+
+@app.get("/files/{attachment_id}/{filename}")
+async def serve_attachment_file(attachment_id: str, filename: str):
+    """公开的附件静态资源直链.
+
+    通过 UUID 作为资源标识，无需认证即可访问。
+    适用于 Markdown 中的图片嵌入和文件链接。
+    """
+    try:
+        aid = uuid.UUID(attachment_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="无效的附件 ID")
+
+    async with async_session_factory() as db:
+        try:
+            attachment = await attachment_service.get_attachment_public(db, aid)
+        finally:
+            await db.close()
+
+    if not attachment:
+        raise HTTPException(status_code=404, detail="附件不存在")
+
+    # 验证 filename 匹配（防止 URL 篡改）
+    if attachment.original_name != filename:
+        raise HTTPException(status_code=404, detail="文件名不匹配")
+
+    file_path = str(_get_attachment_path(attachment.user_id, attachment.filename))
+    if not file_path:
+        raise HTTPException(status_code=404, detail="文件不存在")
+
+    # 图片 inline 显示，其他文件 attachment 下载
+    is_image = (attachment.mime_type or "").startswith("image/")
+    return FileResponse(
+        path=file_path,
+        media_type=attachment.mime_type or "application/octet-stream",
+        filename=attachment.original_name,
+        content_disposition_type="inline" if is_image else "attachment",
+    )
 
 
 # ── Root / Health ─────────────────────────────────────────────────────────

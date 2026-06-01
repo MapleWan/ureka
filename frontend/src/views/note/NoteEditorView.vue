@@ -7,13 +7,22 @@ import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
 import TagSelector from "@/components/common/TagSelector.vue";
 import CategorySelector from "@/components/common/CategorySelector.vue";
 import AttachmentList from "@/components/note/AttachmentList.vue";
+import { useResponsive } from "@/composables/useResponsive";
 
 const route = useRoute();
 const router = useRouter();
 const editor = useEditorStore();
 const attachmentsStore = useAttachmentsStore();
+const { isMobile } = useResponsive();
 
-const showSidePanel = ref(true);
+// Mobile 下默认隐藏侧面板，窗口大小变化时自动收起
+const showSidePanel = ref(!isMobile.value);
+
+watch(isMobile, (mobile) => {
+  if (mobile) {
+    showSidePanel.value = false;
+  }
+});
 
 const isNewNote = computed(() => route.params.id === "new");
 // Default: new note → edit mode; existing note → preview (read) mode
@@ -97,6 +106,8 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
 const isDragging = ref(false);
 
 function onDragOver(e: DragEvent) {
+  // 仅编辑模式支持拖拽上传
+  if (isPreview.value) return;
   e.preventDefault();
   if (e.dataTransfer) {
     e.dataTransfer.dropEffect = "copy";
@@ -109,6 +120,8 @@ function onDragLeave() {
 }
 
 async function onDrop(e: DragEvent) {
+  // 仅编辑模式支持拖拽上传
+  if (isPreview.value) return;
   e.preventDefault();
   isDragging.value = false;
 
@@ -134,11 +147,10 @@ async function onDrop(e: DragEvent) {
 // ── Paste 上传 ──────────────────────────────────────────────────────
 
 async function onPaste(e: ClipboardEvent) {
+  // 仅编辑模式支持粘贴上传
+  if (isPreview.value) return;
   if (!e.clipboardData?.files.length) return;
   const file = e.clipboardData.files[0];
-
-  // 仅处理图片粘贴
-  if (!file.type.startsWith("image/")) return;
 
   e.preventDefault();
 
@@ -162,13 +174,9 @@ async function onPaste(e: ClipboardEvent) {
 }
 
 async function handleFileUpload(file: File, noteId: string) {
-  if (file.type.startsWith("image/")) {
-    const attachment = await attachmentsStore.uploadFile(file, noteId);
-    if (attachment) {
-      insertAttachmentMarkdown(attachment);
-    }
-  } else {
-    await attachmentsStore.uploadFile(file, noteId);
+  const attachment = await attachmentsStore.uploadFile(file, noteId);
+  if (attachment) {
+    insertAttachmentMarkdown(attachment);
   }
 }
 
@@ -176,8 +184,13 @@ function insertAttachmentMarkdown(attachment: { original_name: string; id: strin
   const textarea = document.querySelector(".editor-textarea") as HTMLTextAreaElement;
   if (!textarea) return;
 
-  const url = attachmentsStore.getDownloadUrl(attachment.id);
-  const md = `![${attachment.original_name}](${url})\n`;
+  const url = attachmentsStore.getDownloadUrl(attachment.id, attachment.original_name);
+  const name = attachment.original_name;
+  // 图片用 ![]() 语法，其他文件用 []() 链接语法
+  const isImage = /\.(png|jpg|jpeg|gif|svg|webp|bmp|ico)$/i.test(name);
+  const md = isImage
+    ? `![${name}](${url})\n`
+    : `[${name}](${url})\n`;
   const start = textarea.selectionStart;
   textarea.setRangeText(md, start, start, "end");
   textarea.dispatchEvent(new Event("input", { bubbles: true }));
@@ -291,48 +304,58 @@ function insertMarkdown(syntax: string) {
     <template v-else>
       <!-- Top bar -->
       <header class="editor-topbar">
-        <!-- Side panel toggle -->
-        <button
-          class="btn-icon"
-          :title="showSidePanel ? 'Hide panel' : 'Show panel'"
-          @click="showSidePanel = !showSidePanel"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-            <line x1="15" y1="3" x2="15" y2="21" />
-          </svg>
-        </button>
-        <button class="btn-back" @click="goBack">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-          Notes
-        </button>
+        <!-- Left: Back -->
+        <div class="topbar-left">
+          <button class="btn-back" @click="goBack">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span class="btn-back__label">Notes</span>
+          </button>
+        </div>
 
-        <div class="editor-actions">
-          <!-- Fullscreen toggle (always visible) -->
+        <!-- Center: Title -->
+        <div class="topbar-center">
+          <span class="topbar-title" :class="{ 'topbar-title--empty': !editor.title }">
+            {{ editor.title || 'Untitled' }}
+          </span>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="topbar-right">
+          <button
+            class="btn-icon"
+            :title="showSidePanel ? 'Hide panel' : 'Show panel'"
+            @click="showSidePanel = !showSidePanel"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="15" y1="3" x2="15" y2="21" />
+            </svg>
+          </button>
+
+          <!-- Fullscreen toggle -->
           <button
             class="btn-icon"
             :title="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
             @click="toggleFullscreen"
           >
-            <!-- Expand icon -->
             <svg
               v-if="!isFullscreen"
               viewBox="0 0 24 24"
@@ -348,7 +371,6 @@ function insertMarkdown(syntax: string) {
               <line x1="21" y1="3" x2="14" y2="10" />
               <line x1="3" y1="21" x2="10" y2="14" />
             </svg>
-            <!-- Collapse icon -->
             <svg
               v-else
               viewBox="0 0 24 24"
@@ -366,15 +388,9 @@ function insertMarkdown(syntax: string) {
             </svg>
           </button>
 
-          <!-- Read mode: show created/updated info + Edit button -->
+          <!-- Read mode: meta + Edit -->
           <template v-if="isPreview && !isNewNote">
-            <span class="note-meta-text">
-              {{ editor.wordCount }} words
-            </span>
-            <span class="note-meta-divider">·</span>
-            <span class="note-meta-text">
-              Updated {{ editor.updatedAt }}
-            </span>
+            <span class="note-meta-text">{{ editor.wordCount }} words</span>
             <button class="btn-edit" @click="enterEditMode">
               <svg
                 viewBox="0 0 24 24"
@@ -392,17 +408,15 @@ function insertMarkdown(syntax: string) {
             </button>
           </template>
 
-          <!-- Edit mode: dirty indicator + Save -->
+          <!-- Edit mode: Save -->
           <template v-else>
-            <span v-if="editor.isDirty && !editor.isSaving" class="dirty-indicator">
-              Unsaved
-            </span>
+            <span v-if="editor.isDirty && !editor.isSaving" class="dirty-indicator">Unsaved</span>
             <button
               class="btn-save"
               :disabled="editor.isSaving || !editor.isDirty"
               @click="handleSave"
             >
-              {{ editor.isSaving ? "Saving..." : "Save" }}
+              {{ editor.isSaving ? 'Saving...' : 'Save' }}
             </button>
           </template>
         </div>
@@ -504,7 +518,7 @@ function insertMarkdown(syntax: string) {
           />
         </div>
         <div class="panel-section" v-if="!isNewNote">
-          <AttachmentList />
+          <AttachmentList :readonly="isPreview" />
         </div>
       </aside>
       </div><!-- .editor-layout -->
@@ -516,7 +530,7 @@ function insertMarkdown(syntax: string) {
 .editor-page {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 16px 32px 48px;
+  padding: 0 32px 48px;
 }
 
 .editor-page--fullscreen {
@@ -524,9 +538,13 @@ function insertMarkdown(syntax: string) {
   inset: 0;
   z-index: 100;
   max-width: none;
-  padding: 24px 32px;
+  padding: 0 32px 24px;
   background: var(--bg-root);
   overflow-y: auto;
+}
+
+.editor-page--fullscreen .editor-topbar {
+  padding-top: 24px;
 }
 
 .editor-page--fullscreen .editor-layout {
@@ -585,9 +603,51 @@ function insertMarkdown(syntax: string) {
 .editor-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-bottom: 20px;
-  height: 48px;
+  min-height: 48px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--bg-root);
+  padding: 16px 0 4px;
+}
+
+.topbar-left {
+  flex: 0 0 120px;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.topbar-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.topbar-title--empty {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.topbar-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
 }
 
 .btn-back {
@@ -614,12 +674,6 @@ function insertMarkdown(syntax: string) {
 .btn-back svg {
   width: 18px;
   height: 18px;
-}
-
-.editor-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .btn-icon {
@@ -852,5 +906,147 @@ function insertMarkdown(syntax: string) {
   font-size: var(--fs-xl, 18px);
   font-weight: 600;
   color: var(--accent, #b8860b);
+}
+
+/* ═══════════════════════════════════════════
+   Responsive — Tablet (640-1024px)
+   ═══════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .editor-page {
+    padding: 0 20px 40px;
+  }
+
+  .editor-topbar {
+    padding-top: 12px;
+  }
+
+  .editor-card {
+    padding: 28px 32px;
+  }
+
+  .editor-side-panel {
+    width: 200px;
+  }
+
+  .editor-title {
+    font-size: 24px;
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Responsive — Mobile (< 640px)
+   ═══════════════════════════════════════════ */
+@media (max-width: 639px) {
+  .editor-page {
+    padding: 0 12px 32px;
+  }
+
+  .editor-topbar {
+    padding-top: 8px;
+    margin-bottom: 12px;
+    min-height: 40px;
+  }
+
+  .editor-page--fullscreen {
+    padding: 0 16px 12px;
+  }
+
+  .editor-page--fullscreen .editor-topbar {
+    padding-top: 12px;
+  }
+
+  .topbar-left {
+    flex: 0 0 auto;
+  }
+
+  .topbar-center {
+    display: none;
+  }
+
+  .btn-back__label {
+    display: none;
+  }
+
+  .btn-back {
+    padding: 6px;
+  }
+
+  .note-meta-text,
+  .note-meta-divider {
+    display: none;
+  }
+
+  .dirty-indicator {
+    display: none;
+  }
+
+  /* 单列布局，侧面板在编辑区下方 */
+  .editor-layout {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .editor-card {
+    padding: 20px 16px;
+    min-height: 60vh;
+  }
+
+  .editor-side-panel {
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .panel-section {
+    padding: 12px;
+  }
+
+  /* 标题缩小 */
+  .editor-title {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  /* 工具栏横向滚动 */
+  .editor-toolbar {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .toolbar-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .toolbar-btn {
+    flex-shrink: 0;
+    min-width: 28px;
+    height: 28px;
+  }
+
+  .toggle-preview-btn {
+    flex-shrink: 0;
+    font-size: var(--fs-xs);
+    padding: 4px 10px;
+  }
+
+  /* 正文编辑区 */
+  .editor-textarea {
+    min-height: 350px;
+    font-size: var(--fs-base);
+  }
+
+  /* 按钮简化 */
+  .btn-save,
+  .btn-edit {
+    padding: 5px 12px;
+    font-size: var(--fs-xs);
+  }
+
+  .btn-edit svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 </style>

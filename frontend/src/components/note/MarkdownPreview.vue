@@ -101,9 +101,35 @@ const html = computed(() => {
   text-decoration: underline;
 }
 
+.markdown-preview :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
 .markdown-preview :deep(hr) {
   border: none;
   border-top: 1px solid var(--border-subtle);
   margin: 20px 0;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 639px) {
+  .markdown-preview :deep(h1) {
+    font-size: var(--fs-2xl);
+  }
+
+  .markdown-preview :deep(h2) {
+    font-size: var(--fs-xl);
+  }
+
+  .markdown-preview :deep(h3) {
+    font-size: var(--fs-lg);
+  }
+
+  .markdown-preview :deep(pre) {
+    padding: 12px;
+    font-size: var(--fs-xs);
+  }
 }
 </style>

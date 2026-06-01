@@ -3,6 +3,12 @@ import { ref } from "vue";
 import { useAttachmentsStore } from "@/stores/attachments";
 import BaseModal from "@/components/common/BaseModal.vue";
 
+const props = withDefaults(defineProps<{
+  readonly?: boolean;
+}>(), {
+  readonly: false,
+});
+
 const attachmentsStore = useAttachmentsStore();
 const deleteTarget = ref<string | null>(null);
 const showConfirm = ref(false);
@@ -38,7 +44,7 @@ function cancelDelete() {
     <div v-else-if="attachmentsStore.currentAttachments.length === 0" class="attachment-empty">
       <span class="empty-icon">📎</span>
       <p class="empty-text">暂无附件</p>
-      <p class="empty-hint">拖拽或粘贴图片到编辑器即可上传</p>
+      <p v-if="!props.readonly" class="empty-hint">拖拽或粘贴文件到编辑器即可上传</p>
     </div>
 
     <!-- 附件列表 -->
@@ -50,7 +56,7 @@ function cancelDelete() {
         :title="att.original_name"
       >
         <a
-          :href="attachmentsStore.getDownloadUrl(att.id)"
+          :href="attachmentsStore.getDownloadUrl(att.id, att.original_name)"
           :download="att.original_name"
           class="attachment-link"
         >
@@ -63,6 +69,7 @@ function cancelDelete() {
           </span>
         </a>
         <button
+          v-if="!props.readonly"
           class="attachment-delete-btn"
           title="删除附件"
           @click.prevent="confirmDelete(att.id)"

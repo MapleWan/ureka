@@ -19,6 +19,11 @@ export default defineConfig({
         target: process.env.VITE_API_TARGET || "http://localhost:8000",
         changeOrigin: true,
       },
+      "/files": {
+        // 附件静态资源直链
+        target: process.env.VITE_API_TARGET || "http://localhost:8000",
+        changeOrigin: true,
+      },
     },
   },
 });

@@ -100,15 +100,15 @@ provide("toggleSidebar", toggleSidebar);
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 24px;
+  padding: 0 24px 24px;
 }
 
 .content-tablet {
-  padding: 20px;
+  padding: 0 20px 20px;
 }
 
 .content-mobile {
-  padding: 16px;
+  padding: 0 16px 16px;
 }
 
 /* ─── Transitions ─── */
