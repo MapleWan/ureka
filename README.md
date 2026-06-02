@@ -106,9 +106,10 @@ ureka 采用 Vercel Light + Linear Dark 双主题设计系统。详见 [DESIGN.m
 ## 开发状态
 
 - [x] Phase 0: 需求分析与设计（需求规格说明书、开发计划、UI 原型）
-- [ ] Phase 1: 项目基础搭建（进行中）
-- [ ] Phase 2-9: 参见 [开发计划书](docs/development-plan.md)
+- [x] Phase 1: 项目基础搭建（进行中）
+- [x] Phase 2-8: 参见 [开发计划书](docs/development-plan.md)
+- [ ] Phase 9: 详细测试
 
 ## License
 
-MIT
+Apache
