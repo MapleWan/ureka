@@ -349,7 +349,7 @@ function insertMarkdown(syntax: string) {
         <!-- Center: Title -->
         <div class="topbar-center">
           <span class="topbar-title" :class="{ 'topbar-title--empty': !editor.title }">
-            {{ editor.title || 'Untitled' }}
+            {{ editor.title || t("note.untitled") }}
           </span>
         </div>
 
@@ -357,7 +357,7 @@ function insertMarkdown(syntax: string) {
         <div class="topbar-right">
           <button
             class="btn-icon"
-            :title="showSidePanel ? 'Hide panel' : 'Show panel'"
+            :title="showSidePanel ? t('editor.hidePanel') : t('editor.showPanel')"
             @click="showSidePanel = !showSidePanel"
           >
             <svg
@@ -377,7 +377,7 @@ function insertMarkdown(syntax: string) {
           <!-- Fullscreen toggle -->
           <button
             class="btn-icon"
-            :title="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+            :title="isFullscreen ? t('editor.exitFullscreen') : t('editor.fullscreen')"
             @click="toggleFullscreen"
           >
             <svg
@@ -458,13 +458,13 @@ function insertMarkdown(syntax: string) {
 
           <!-- Edit mode: Save -->
           <template v-else>
-            <span v-if="editor.isDirty && !editor.isSaving" class="dirty-indicator">Unsaved</span>
+            <span v-if="editor.isDirty && !editor.isSaving" class="dirty-indicator">{{ t("common.unsaved") }}</span>
             <button
               class="btn-save"
               :disabled="editor.isSaving || !editor.isDirty"
               @click="handleSave"
             >
-              {{ editor.isSaving ? 'Saving...' : 'Save' }}
+              {{ editor.isSaving ? t("common.saving") : t("common.save") }}
             </button>
           </template>
         </div>
@@ -480,7 +480,7 @@ function insertMarkdown(syntax: string) {
           class="editor-title"
           :class="{ 'editor-title--readonly': isPreview }"
           type="text"
-          placeholder="Untitled"
+          :placeholder="t('note.titlePlaceholder')"
           :readonly="isPreview"
           @input="editor.markDirty()"
         />
@@ -500,12 +500,12 @@ function insertMarkdown(syntax: string) {
           </button>
         </div>
 
-        <button
-          class="toggle-preview-btn"
-          type="button"
-          @click="isPreview = !isPreview"
-        >
-          <svg
+          <button
+            class="toggle-preview-btn"
+            type="button"
+            @click="isPreview = !isPreview"
+          >
+            <svg
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -535,13 +535,13 @@ function insertMarkdown(syntax: string) {
         @drop="onDrop"
       >
         <div v-if="isDragging" class="drop-overlay">
-          <span class="drop-text">释放以上传文件</span>
+          <span class="drop-text">{{ t('note.dropToUpload') }}</span>
         </div>
         <textarea
           v-if="!isPreview"
           :value="editor.content"
           class="editor-textarea"
-          placeholder="Start writing in Markdown..."
+          :placeholder="t('note.contentPlaceholder')"
           @input="onContentInput"
           @paste="onPaste"
         />
