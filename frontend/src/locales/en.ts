@@ -6,6 +6,7 @@ export default {
     back: "Back", loading: "Loading…", empty: "No data",
     ok: "OK", done: "Done", retry: "Retry", copy: "Copy",
     copied: "Copied to clipboard", refresh: "Refresh",
+    saving: "Saving…", unsaved: "Unsaved",
   },
   nav: {
     notes: "Notes", discovery: "Discovery", graph: "Graph",
@@ -31,6 +32,9 @@ export default {
     indexed: "Indexed", indexing: "Indexing", indexFailed: "Index Failed",
     notIndexed: "Not Indexed", enableIndex: "Enable search & AI indexing",
     lastSaved: "Last saved", autoSaved: "Draft auto-saved",
+    titlePlaceholder: "Untitled",
+    contentPlaceholder: "Start writing in Markdown...",
+    dropToUpload: "Drop to upload file",
   },
   chat: {
     title: "Chat", newChat: "New", emptyTitle: "Ask Your Knowledge Base",
@@ -145,6 +149,10 @@ export default {
     themeSwitchToDark: "Switch to dark",
   },
   daily: { title: "Daily Note", today: "Today" },
+  editor: {
+    hidePanel: "Hide Panel", showPanel: "Show Panel",
+    exitFullscreen: "Exit Fullscreen", fullscreen: "Fullscreen",
+  },
   date: {
     today: "Today", yesterday: "Yesterday", daysAgo: "{n} days ago",
   },

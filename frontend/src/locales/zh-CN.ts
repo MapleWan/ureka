@@ -7,6 +7,7 @@ export default {
     back: "返回", loading: "加载中…", empty: "暂无数据",
     ok: "确定", done: "完成", retry: "重试", copy: "复制",
     copied: "已复制到剪贴板", refresh: "刷新",
+    saving: "保存中…", unsaved: "未保存",
   },
   // ── 导航 ──
   nav: {
@@ -35,6 +36,9 @@ export default {
     indexed: "已索引", indexing: "索引中", indexFailed: "索引失败",
     notIndexed: "未索引", enableIndex: "参与搜索与 AI 索引",
     lastSaved: "最后保存", autoSaved: "草稿已自动保存",
+    titlePlaceholder: "无标题",
+    contentPlaceholder: "开始用 Markdown 写作…",
+    dropToUpload: "释放以上传文件",
   },
   // ── 对话 ──
   chat: {
@@ -160,6 +164,11 @@ export default {
   },
   // ── 每日笔记 ──
   daily: { title: "每日笔记", today: "今天" },
+  // ── 编辑器 ──
+  editor: {
+    hidePanel: "隐藏面板", showPanel: "显示面板",
+    exitFullscreen: "退出全屏", fullscreen: "全屏",
+  },
   // ── 日期 ──
   date: {
     today: "今天", yesterday: "昨天", daysAgo: "{n} 天前",
