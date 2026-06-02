@@ -148,7 +148,10 @@ export default {
     themeSwitchToAuto: "Switch to auto",
     themeSwitchToDark: "Switch to dark",
   },
-  daily: { title: "Daily Note", today: "Today" },
+  daily: { title: "Daily Note", today: "Today",
+    aiSummary: "AI Summary", generateSummary: "Generate Summary", generatingSummary: "AI is summarizing…",
+    summaryNotAvailable: "No AI summary yet, click to generate",
+  },
   editor: {
     hidePanel: "Hide Panel", showPanel: "Show Panel",
     exitFullscreen: "Exit Fullscreen", fullscreen: "Fullscreen",

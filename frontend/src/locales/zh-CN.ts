@@ -163,7 +163,10 @@ export default {
     themeSwitchToDark: "切换到深色",
   },
   // ── 每日笔记 ──
-  daily: { title: "每日笔记", today: "今天" },
+  daily: { title: "每日笔记", today: "今天",
+    aiSummary: "AI 摘要", generateSummary: "生成摘要", generatingSummary: "AI 正在生成摘要…",
+    summaryNotAvailable: "暂无 AI 摘要，点击按钮生成",
+  },
   // ── 编辑器 ──
   editor: {
     hidePanel: "隐藏面板", showPanel: "显示面板",

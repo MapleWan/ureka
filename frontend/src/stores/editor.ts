@@ -29,6 +29,7 @@ export const useEditorStore = defineStore("editor", () => {
   const lastSavedContent = ref("");
   const selectedTags = ref<Array<{ id: string; name: string; color: string }>>([]);
   const selectedCategoryId = ref<string | null>(null);
+  const isPinned = ref(false);
   const isIndexed = ref(true);
   const indexingStatus = ref("pending");
   const indexingError = ref<string | null>(null);
@@ -64,6 +65,7 @@ export const useEditorStore = defineStore("editor", () => {
       color: t.color,
     }));
     selectedCategoryId.value = (data as any).category?.id || null;
+    isPinned.value = data.is_pinned ?? false;
     isIndexed.value = data.is_indexed ?? true;
     indexingStatus.value = data.indexing_status || "pending";
     indexingError.value = data.indexing_error || null;
@@ -83,6 +85,7 @@ export const useEditorStore = defineStore("editor", () => {
     isDirty.value = false;
     selectedTags.value = [];
     selectedCategoryId.value = null;
+    isPinned.value = false;
     isIndexed.value = true;
     indexingStatus.value = "pending";
     indexingError.value = null;
@@ -145,6 +148,12 @@ export const useEditorStore = defineStore("editor", () => {
     isDirty.value = true;
   }
 
+  async function togglePin() {
+    if (!noteId.value) return;
+    const data = await api.post<Note>(`/notes/${noteId.value}/pin`);
+    isPinned.value = data.is_pinned;
+  }
+
   function saveDraftToLocalStorage() {
     if (isDirty.value) {
       localStorage.setItem(
@@ -199,5 +208,7 @@ export const useEditorStore = defineStore("editor", () => {
     removeTag,
     setCategory,
     toggleIndexed,
+    isPinned,
+    togglePin,
   };
 });

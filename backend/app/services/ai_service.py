@@ -194,15 +194,32 @@ class OpenAIProvider(BaseAIProvider):
             return cfg.embed_model
         return settings.EMBEDDING_MODEL
 
+    # 单次 embedding API 请求的最大文本数（火山引擎等 provider 限制为 10）
+    EMBED_BATCH_SIZE = 10
+
     async def embed(self, texts: list[str], model: str | None = None) -> list[list[float]]:
         model_name = self._resolve_embed_model(model)
-        try:
-            response = await self.client.embeddings.create(model=model_name, input=texts)
-            return [d.embedding for d in response.data]
-        except Exception as e:
-            logger.error("Embedding API 调用失败 (provider=%s, model=%s): %s",
-                         self.provider_name, model_name, e)
-            raise
+
+        # 分批调用 embedding API，避免超过单次 batch 大小限制
+        all_embeddings: list[list[float]] = []
+        for i in range(0, len(texts), self.EMBED_BATCH_SIZE):
+            batch = texts[i : i + self.EMBED_BATCH_SIZE]
+            try:
+                response = await self.client.embeddings.create(
+                    model=model_name, input=batch,
+                )
+                all_embeddings.extend(d.embedding for d in response.data)
+            except Exception as e:
+                logger.error(
+                    "Embedding API 调用失败 (provider=%s, model=%s, batch=%d/%d): %s",
+                    self.provider_name, model_name,
+                    i // self.EMBED_BATCH_SIZE + 1,
+                    (len(texts) + self.EMBED_BATCH_SIZE - 1) // self.EMBED_BATCH_SIZE,
+                    e,
+                )
+                raise
+
+        return all_embeddings
 
     async def chat(
         self, messages: list[dict], model: str | None = None, stream: bool = False,

@@ -86,7 +86,7 @@ async def get_graph_data(
                     note_degree[target_id] += 1
 
     # ── 解析语义关联 ─────────────────────────────────────────────────
-    semantic_edges: set[tuple[uuid.UUID, uuid.UUID]] = []
+    semantic_edges: list[dict] = []
     note_embeddings = {}
 
     # 获取所有笔记的 embedding（只取 chunk_index=0）
@@ -117,13 +117,13 @@ async def get_graph_data(
             dot = sum(x * y for x, y in zip(a_emb, b_emb))
             norm_a = math.sqrt(sum(x * x for x in a_emb))
             norm_b = math.sqrt(sum(y * y for y in b_emb))
-            sim = dot / (norm_a * norm_b) if norm_a > 0 and norm_b > 0 else 0
+            sim = dot / (norm_a * norm_b) if norm_a > 0 and norm_b > 0 else 0.0
             if sim > SEMANTIC_EDGE_THRESHOLD:
                 semantic_edges.append({
                     "source": str(pair[0]),
                     "target": str(pair[1]),
                     "type": "semantic",
-                    "weight": round(sim, 4),
+                    "weight": float(round(sim, 4)),
                 })
 
     # ── 构建响应 ──────────────────────────────────────────────────────

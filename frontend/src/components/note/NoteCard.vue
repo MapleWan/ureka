@@ -28,6 +28,15 @@ function openNote() {
   router.push(`/notes/${props.note.id}`);
 }
 
+async function handleTogglePin(e: MouseEvent) {
+  e.stopPropagation();
+  try {
+    await notesStore.togglePin(props.note.id);
+  } catch {
+    // 操作失败静默忽略
+  }
+}
+
 async function handleDelete(e: MouseEvent) {
   e.stopPropagation();
   if (!window.confirm(t("note.confirmDelete"))) return;
@@ -52,16 +61,17 @@ async function handleDelete(e: MouseEvent) {
     <div class="flex items-start justify-between gap-2 mb-2">
       <h3 class="text-lg font-600 text-text-primary line-height-compact overflow-hidden text-ellipsis whitespace-nowrap flex-1">{{ note.title || "Untitled" }}</h3>
       <div class="flex items-center gap-1 flex-shrink-0">
-        <!-- Pin icon -->
-        <svg
-          v-if="note.is_pinned"
-          class="w-3.5 h-3.5 text-accent mt-0.5"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-label="Pinned"
+        <!-- 置顶切换 -->
+        <button
+          class="card-action-btn"
+          :class="{ 'card-action-btn--active': note.is_pinned }"
+          :title="note.is_pinned ? t('note.unpin') : t('note.pin')"
+          @click="handleTogglePin"
         >
-          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
-        </svg>
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
+          </svg>
+        </button>
         <!-- 编辑 -->
         <button class="card-action-btn" :title="t('common.edit')" @click.stop="openNote">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
@@ -136,6 +146,15 @@ async function handleDelete(e: MouseEvent) {
 .card-action-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.card-action-btn--active {
+  color: var(--accent);
+}
+
+.card-action-btn--active:hover {
+  color: var(--accent-hover);
+  background: var(--accent-soft, rgba(184, 134, 11, 0.1));
 }
 
 .card-action-btn--danger:hover {

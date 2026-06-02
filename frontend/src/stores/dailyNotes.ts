@@ -40,6 +40,7 @@ export const useDailyNotesStore = defineStore("dailyNotes", () => {
   const isLoading = ref(false);
   const isSaving = ref(false);
   const isDirty = ref(false);
+  const isGeneratingSummary = ref(false);
   const error = ref<string | null>(null);
 
   const formattedDate = computed(() => formatDisplayDate(currentDate.value));
@@ -127,6 +128,24 @@ export const useDailyNotesStore = defineStore("dailyNotes", () => {
     loadNote(todayStr());
   }
 
+  /** 生成 AI 摘要 */
+  async function generateSummary(): Promise<boolean> {
+    const d = currentDate.value;
+    isGeneratingSummary.value = true;
+    error.value = null;
+
+    try {
+      const data = await api.post<DailyNote>(`/daily/summarize?date=${d}`);
+      currentNote.value = data;
+      return true;
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : "摘要生成失败";
+      return false;
+    } finally {
+      isGeneratingSummary.value = false;
+    }
+  }
+
   /** 标记内容已修改 */
   function markDirty() {
     isDirty.value = true;
@@ -149,6 +168,7 @@ export const useDailyNotesStore = defineStore("dailyNotes", () => {
     isLoading.value = false;
     isSaving.value = false;
     isDirty.value = false;
+    isGeneratingSummary.value = false;
     error.value = null;
   }
 
@@ -159,6 +179,7 @@ export const useDailyNotesStore = defineStore("dailyNotes", () => {
     isLoading,
     isSaving,
     isDirty,
+    isGeneratingSummary,
     error,
     formattedDate,
     isToday,
@@ -170,6 +191,7 @@ export const useDailyNotesStore = defineStore("dailyNotes", () => {
     goToPrev,
     goToNext,
     goToToday,
+    generateSummary,
     markDirty,
     currentMonth,
     hasNoteOnDate,

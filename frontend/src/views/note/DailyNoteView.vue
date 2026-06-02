@@ -5,10 +5,12 @@ import { useDailyNotesStore } from "@/stores/dailyNotes";
 import MarkdownPreview from "@/components/note/MarkdownPreview.vue";
 import DateNavigator from "@/components/daily/DateNavigator.vue";
 import MoodSelector from "@/components/daily/MoodSelector.vue";
+import { useLanguage } from "@/composables/useLanguage";
 
 const route = useRoute();
 const router = useRouter();
 const store = useDailyNotesStore();
+const { t } = useLanguage();
 
 const isPreview = ref(true); // default: read mode
 const editContent = ref("");
@@ -122,6 +124,10 @@ async function handleSave() {
   }
 }
 
+async function generateSummary() {
+  await store.generateSummary();
+}
+
 function onContentInput(e: Event) {
   const target = e.target as HTMLTextAreaElement;
   editContent.value = target.value;
@@ -216,10 +222,51 @@ function insertMarkdown(syntax: string) {
           "
         />
 
-        <!-- AI Summary placeholder -->
-        <div v-if="isPreview" class="flex items-center gap-1.5 px-3 py-2 mb-4 bg-bg-secondary rounded-md border-1 border-dashed border-border-default">
-          <span class="text-sm">✨</span>
-          <span class="text-xs text-text-muted">AI 摘要将在 Phase 8 上线后可用</span>
+        <!-- AI Summary -->
+        <div
+          v-if="isPreview && store.currentNote"
+          class="ai-summary mb-4 px-4 py-3 rounded-lg border-1 border-dashed"
+          :style="store.currentNote.ai_summary
+            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' }
+            : { borderColor: 'var(--border-default)', background: 'var(--bg-secondary)' }"
+        >
+          <!-- 已有摘要：展示内容 -->
+          <template v-if="store.currentNote.ai_summary">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">✨</span>
+                <span class="text-xs font-600 text-text-secondary">{{ t('daily.aiSummary') }}</span>
+              </div>
+              <button
+                class="text-xs text-text-muted hover:text-accent bg-transparent border-none cursor-pointer px-1.5 py-0.5 rounded transition-base"
+                :disabled="store.isGeneratingSummary"
+                :title="t('daily.generateSummary')"
+                @click="generateSummary"
+              >
+                {{ store.isGeneratingSummary ? t('daily.generatingSummary') : '🔄 ' + t('daily.generateSummary') }}
+              </button>
+            </div>
+            <p class="text-sm text-text-primary leading-relaxed m-0">{{ store.currentNote.ai_summary }}</p>
+          </template>
+          <!-- 无摘要：显示占位 + 生成按钮 -->
+          <template v-else>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">✨</span>
+                <span class="text-xs text-text-muted">{{ t('daily.summaryNotAvailable') }}</span>
+              </div>
+              <button
+                class="text-xs font-500 px-3 py-1.5 rounded-full border-none cursor-pointer transition-base"
+                :style="store.isGeneratingSummary
+                  ? { color: 'var(--text-muted)', background: 'var(--bg-hover)', cursor: 'wait' }
+                  : { color: 'var(--accent)', background: 'var(--accent-soft)' }"
+                :disabled="store.isGeneratingSummary"
+                @click="generateSummary"
+              >
+                {{ store.isGeneratingSummary ? t('daily.generatingSummary') : t('daily.generateSummary') }}
+              </button>
+            </div>
+          </template>
         </div>
 
         <!-- Loading -->

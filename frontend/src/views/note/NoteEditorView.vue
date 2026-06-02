@@ -420,6 +420,16 @@ function insertMarkdown(syntax: string) {
               {{ editor.indexingStatus === 'indexed' ? '🧬 ' + t('note.indexed') : editor.indexingStatus === 'failed' ? '🧬 ' + t('note.indexFailed') : '🧬 ' + t('note.indexing') }}
             </span>
             <span v-else class="note-meta-text" style="color: var(--text-muted)">🔒 未索引</span>
+            <button
+              class="btn-icon btn-pin"
+              :class="{ 'btn-pin--active': editor.isPinned }"
+              :title="editor.isPinned ? t('note.unpin') : t('note.pin')"
+              @click="editor.togglePin()"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2Z" />
+              </svg>
+            </button>
             <button class="btn-edit" @click="enterEditMode">
               <svg
                 viewBox="0 0 24 24"
@@ -777,6 +787,15 @@ function insertMarkdown(syntax: string) {
 .btn-icon svg {
   width: 18px;
   height: 18px;
+}
+
+.btn-pin--active {
+  color: var(--accent);
+}
+
+.btn-pin--active:hover {
+  color: var(--accent-hover);
+  background: var(--accent-soft, rgba(184, 134, 11, 0.1));
 }
 
 .dirty-indicator {

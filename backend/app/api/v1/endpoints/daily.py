@@ -135,3 +135,29 @@ async def get_calendar(
 
     data = CalendarResponse(dates=dates).model_dump(mode="json")
     return {"code": 0, "message": "ok", "data": data}
+
+
+@router.post("/summarize")
+async def generate_summary(
+    date: str = Query(..., description="日期，格式 YYYY-MM-DD"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """为指定日期的每日笔记生成 AI 摘要。
+
+    使用用户配置的 Chat Provider 对笔记内容进行总结，
+    结果保存到 ai_summary 字段。
+    """
+    note_date = _parse_date(date)
+    try:
+        note = await daily_service.generate_ai_summary(
+            db, current_user.id, note_date
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": 40002, "message": str(e), "data": None},
+        )
+
+    data = DailyNoteResponse.model_validate(note).model_dump(mode="json")
+    return {"code": 0, "message": "ok", "data": data}
